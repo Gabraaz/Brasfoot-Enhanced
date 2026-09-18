@@ -30,8 +30,8 @@ public final class TransferIntegrationTest {
         JDialog d=new JDialog();
         try {
             TransferNegotiation.Panel panel=new TransferNegotiation.Panel(d,p,buyer,false,0,null);
-            panel.setSize(690,510);layout(panel);
-            java.awt.image.BufferedImage preview=new java.awt.image.BufferedImage(690,510,java.awt.image.BufferedImage.TYPE_INT_RGB);
+            panel.setSize(820,690);layout(panel);
+            java.awt.image.BufferedImage preview=new java.awt.image.BufferedImage(820,690,java.awt.image.BufferedImage.TYPE_INT_RGB);
             java.awt.Graphics2D graphics=preview.createGraphics();panel.paint(graphics);graphics.dispose();
             javax.imageio.ImageIO.write(preview,"png",new File("tools/transfer-analysis/negotiation-preview.png"));
             panel.offer.setValue(panel.minimum);panel.submit();

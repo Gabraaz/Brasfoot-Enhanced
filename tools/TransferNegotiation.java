@@ -149,18 +149,18 @@ public final class TransferNegotiation {
         SwingUtilities.invokeLater(()->size(dialog));
     }
     static void size(JDialog d) {
-        Rectangle r=d.getGraphicsConfiguration().getBounds(); Insets in=Toolkit.getDefaultToolkit().getScreenInsets(d.getGraphicsConfiguration());
-        d.setSize(Math.min(690,r.width-in.left-in.right),Math.min(510,r.height-in.top-in.bottom));
-        d.setLocationRelativeTo(d.getOwner());d.setResizable(true);
+        ModUi.fitDialog(d,820,690);
     }
     static String cash(int n) {return best.C.c(n);}
 
     static final class Panel extends JPanel {
         final JDialog dialog; final F player; final ah buyer,seller; final boolean incoming; final Object host;
         final Context ctx; final long[] record; final double variation; final int minimum,floor,maximum;
-        final JTextArea message=new JTextArea(6,40); final JLabel interest=new JLabel();
+        final JTextArea message=ModUi.paragraph(""); final JLabel interest=ModUi.label("",13,ModUi.TEXT);
+        final JLabel stage=ModUi.label("ACORDO ENTRE CLUBES",11,ModUi.ACCENT);
+        final JProgressBar interestBar=new JProgressBar(0,100);
         final JSpinner offer,wage; final JComboBox<String> term=new JComboBox<>(new String[]{"6 meses","1 ano","2 anos","3 anos"});
-        final JButton send=new JButton("Enviar proposta"), accept=new JButton("Aceitar"), close=new JButton("Encerrar negociação");
+        final JButton send=ModUi.button("Enviar proposta","primary"), accept=ModUi.button("Aceitar","secondary"), close=ModUi.button("Encerrar negociação","quiet");
         int rounds,salaryRounds,agreed,counter,lastOffer,lastDemand,currentBuyerOffer; boolean started,finished,contract;
         Panel(JDialog d,F p,ah b,boolean received,int initial,Object h) {
             dialog=d;player=p;buyer=b;seller=p.fg();incoming=received;host=h;ctx=context(p,b);
@@ -171,33 +171,38 @@ public final class TransferNegotiation {
             maximum=Math.max(buyerMaximum(ctx,variation),(int)Math.min(Math.max(0,b.kb()),initial));
             offer=new JSpinner(new SpinnerNumberModel(Math.max(1,received?initial:ctx.listed?ctx.asking:ctx.market),1,Integer.MAX_VALUE-1000,1000));
             wage=new JSpinner(new SpinnerNumberModel(Math.min(100000000,ctx.salary),1,100000000,1000));
-            term.setSelectedIndex(1);wage.setEnabled(false);term.setEnabled(false);
-            setLayout(new BorderLayout(10,10));setBorder(BorderFactory.createEmptyBorder(16,16,16,16));
-            JPanel header=new JPanel(new GridLayout(0,1,4,4));
-            JLabel title=new JLabel((incoming?"Proposta de ":"Negociação com ")+(incoming?buyer:seller).getNome());
-            title.setFont(title.getFont().deriveFont(Font.BOLD,18));header.add(title);
-            header.add(new JLabel(player.getNome()+" | Mercado: "+cash(ctx.market)));
-            header.add(new JLabel("Reputação: "+(int)ctx.sellerReputation+" → "+(int)ctx.buyerReputation+" | Satisfação estimada: "+(int)(ctx.happiness*100)+"/100"));header.add(interest);
-            JPanel fields=new JPanel(new GridLayout(0,2,8,8));
-            fields.add(new JLabel(incoming?"Sua contraproposta:":"Valor da proposta:"));fields.add(offer);
-            fields.add(new JLabel("Salário:"));fields.add(wage);fields.add(new JLabel("Duração:"));fields.add(term);
-            JPanel center=new JPanel(new BorderLayout(8,8));center.add(fields,BorderLayout.NORTH);
-            message.setEditable(false);message.setLineWrap(true);message.setWrapStyleWord(true);center.add(new JScrollPane(message));
-            JPanel buttons=new JPanel(new FlowLayout(FlowLayout.RIGHT));buttons.add(send);buttons.add(accept);buttons.add(close);
-            add(header,BorderLayout.NORTH);add(center);add(buttons,BorderLayout.SOUTH);
+            term.setSelectedIndex(1);wage.setEnabled(false);term.setEnabled(false);ModUi.styleInput(offer);ModUi.styleInput(wage);ModUi.styleInput(term);
+            setOpaque(true);setBackground(ModUi.BG);setLayout(new BorderLayout(0,18));setBorder(BorderFactory.createEmptyBorder(22,24,18,24));
+            JPanel header=ModUi.header(incoming?"PROPOSTA RECEBIDA":"MERCADO DE TRANSFERÊNCIAS",player.getNome(),
+                (incoming?buyer:seller).getNome()+"  ·  Valor de mercado "+cash(ctx.market));
+            JPanel metrics=ModUi.panel(new GridLayout(1,3,12,0));
+            metrics.add(metric("PREÇO DE MERCADO",cash(ctx.market)));
+            metrics.add(metric("SALÁRIO ATUAL",cash(ctx.salary)));
+            metrics.add(metric("CONTRATO",Math.max(0,ctx.contractDays)+" dias"));
+            JPanel north=ModUi.panel(new BorderLayout(0,14));north.add(header,BorderLayout.NORTH);north.add(metrics,BorderLayout.CENTER);add(north,BorderLayout.NORTH);
+            JPanel center=ModUi.panel(new BorderLayout(0,14));
+            JPanel form=ModUi.card(new BorderLayout(0,12),16);JPanel formTitle=ModUi.panel(new BorderLayout());stage.setFont(ModUi.font(11,true));formTitle.add(stage,BorderLayout.WEST);formTitle.add(ModUi.muted("Máximo de "+MAX_ROUNDS+" rodadas"),BorderLayout.EAST);form.add(formTitle,BorderLayout.NORTH);
+            JPanel fields=ModUi.panel(new GridLayout(0,2,12,10));
+            fields.add(ModUi.muted(incoming?"SUA CONTRAPROPOSTA":"VALOR DA PROPOSTA"));fields.add(offer);
+            fields.add(ModUi.muted("SALÁRIO PROPOSTO"));fields.add(wage);fields.add(ModUi.muted("DURAÇÃO DO CONTRATO"));fields.add(term);form.add(fields,BorderLayout.CENTER);
+            JPanel interestPanel=ModUi.panel(new BorderLayout(10,5));interestBar.setStringPainted(true);interestBar.setPreferredSize(new Dimension(150,18));interestPanel.add(interest,BorderLayout.WEST);interestPanel.add(interestBar,BorderLayout.CENTER);form.add(interestPanel,BorderLayout.SOUTH);center.add(form,BorderLayout.NORTH);
+            JPanel feedback=ModUi.card(new BorderLayout(0,7),15);feedback.add(ModUi.muted("ANDAMENTO DA NEGOCIAÇÃO"),BorderLayout.NORTH);message.setRows(4);message.setForeground(ModUi.TEXT);feedback.add(message,BorderLayout.CENTER);center.add(feedback,BorderLayout.CENTER);JScrollPane contentScroll=ModUi.scroll(center);contentScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);add(contentScroll,BorderLayout.CENTER);
+            JPanel buttons=ModUi.panel(new FlowLayout(FlowLayout.RIGHT,8,0));buttons.add(close);buttons.add(accept);buttons.add(send);add(buttons,BorderLayout.SOUTH);
             counter=incoming?initial:ctx.listed?ctx.asking:0;currentBuyerOffer=incoming?initial:0;accept.setVisible(counter>0);
             send.setText(incoming?"Enviar contraproposta":"Enviar proposta");
             if(ctx.listed && !incoming){offer.setEnabled(false);send.setVisible(false);accept.setText("Comprar por "+cash(counter));}
             send.addActionListener(e->safely(this::submit));accept.addActionListener(e->safely(this::accept));
             close.addActionListener(e->{if(incoming&&!finished)begin();finish();dialog.dispose();});wage.addChangeListener(e->interest());
             dialog.addWindowListener(new WindowAdapter(){public void windowClosing(WindowEvent e){finish();}public void windowClosed(WindowEvent e){finish();}});
+            ModUi.bindEscape(dialog,()->{if(incoming&&!finished)begin();finish();dialog.dispose();});dialog.getRootPane().setDefaultButton(send);ModUi.styleTree(this);
             interest();
             if(record[0]>day()){message.setText("Aguarde "+(record[0]-day())+" dias do jogo para negociar novamente.");disable();}
             else message.setText(incoming?buyer.getNome()+" oferece "+cash(initial)+". Aceite, rejeite ou faça uma contraproposta.":"O acordo exige aprovação do clube e do jogador. Limite: quatro rodadas por etapa.");
         }
+        JPanel metric(String caption,String value){JPanel c=ModUi.card(new BorderLayout(0,5),12);c.add(ModUi.muted(caption),BorderLayout.NORTH);JLabel v=ModUi.label(value,16,ModUi.TEXT);v.setFont(ModUi.font(16,true));c.add(v,BorderLayout.CENTER);return c;}
         void safely(Runnable action){try{action.run();}catch(Exception e){message.setText("Falha na negociação: "+e.getMessage());disable();e.printStackTrace();}}
         int value(JSpinner input){try{input.commitEdit();}catch(java.text.ParseException e){throw new IllegalArgumentException("Valor inválido.");}return ((Number)input.getValue()).intValue();}
-        void interest(){interest.setText("Interesse do jogador: "+interestLabel(NegotiationRules.interest(ctx,((Number)wage.getValue()).intValue(),variation*100)));}
+        void interest(){double value=NegotiationRules.interest(ctx,((Number)wage.getValue()).intValue(),variation*100);interest.setText("Interesse: "+interestLabel(value));interestBar.setValue((int)value);interestBar.setString((int)value+"%");interestBar.setForeground(value>=60?ModUi.SUCCESS:value>=35?ModUi.WARNING:ModUi.DANGER);}
         @Override public void disable(){send.setEnabled(false);accept.setEnabled(false);}
         void begin(){if(!started){started=true;record[0]=day()+COOLDOWN_DAYS;saveState(player,seller,buyer,record);}}
         void finish(){if(started&&!finished){record[0]=day()+COOLDOWN_DAYS;saveState(player,seller,buyer,record);finished=true;}}
@@ -206,7 +211,7 @@ public final class TransferNegotiation {
             if(player.fg()!=seller||!seller.kc().contains(player)||buyer.kc().contains(player)){reject("O jogador mudou de clube.");return false;}
             if(buyer.kc().size()>=30){reject("Limite de 30 jogadores no comprador.");return false;}return true;
         }
-        void reject(String text){begin();finished=true;disable();message.setText(text+" Nova tentativa em 14 dias do jogo.");}
+        void reject(String text){begin();finished=true;disable();message.setForeground(ModUi.DANGER);message.setText(text+" Nova tentativa em 14 dias do jogo.");}
         void submit(){
             if(!valid())return;if(contract){salary();return;}
             int amount=value(offer);if(!incoming&&amount>buyer.kb()){message.setText("Dinheiro insuficiente.");return;}
@@ -233,7 +238,7 @@ public final class TransferNegotiation {
             agreed=price;double level=NegotiationRules.interest(ctx,ctx.salary,variation*100);
             if(level<15){reject("O jogador não deseja atuar no clube interessado.");return;}
             if(incoming){int salary=salaryMinimum(ctx,level);if(NegotiationRules.interest(ctx,salary,variation*100)<35){reject("O jogador recusou o contrato oferecido pelo comprador.");return;}complete(salary,365);return;}
-            contract=true;counter=0;accept.setVisible(false);send.setVisible(true);send.setText("Propor contrato");offer.setEnabled(false);wage.setEnabled(true);term.setEnabled(true);
+            contract=true;counter=0;accept.setVisible(false);send.setVisible(true);send.setText("Propor contrato");stage.setText("CONTRATO COM O JOGADOR");offer.setEnabled(false);wage.setEnabled(true);term.setEnabled(true);wage.requestFocusInWindow();
             message.setText("Clubes de acordo por "+cash(price)+". Negocie o contrato com o jogador.");
         }
         void salary(){
@@ -243,7 +248,7 @@ public final class TransferNegotiation {
             if(amount>=wanted&&NegotiationRules.interest(ctx,amount,variation*100)>=35){complete(amount,days);return;}
             if(salaryRounds>=MAX_ROUNDS){reject("O jogador encerrou a negociação salarial.");return;}
             counter=money(Math.max(wanted,amount*1.1));if(NegotiationRules.interest(ctx,counter,variation*100)<35)counter=money(Math.max(counter,ctx.salary*1.6));
-            message.setText("O jogador pede "+cash(counter)+" pelo prazo selecionado. Rodada salarial "+salaryRounds+"/3.");accept.setText("Aceitar salário");accept.setVisible(true);
+            message.setText("O jogador pede "+cash(counter)+" pelo prazo selecionado. Rodada salarial "+salaryRounds+"/"+MAX_ROUNDS+".");accept.setText("Aceitar salário");accept.setVisible(true);
         }
         void complete(int salary,int days){
             if(!valid())return;if(agreed<=0||agreed>buyer.kb()){reject("Saldo insuficiente na conclusão.");return;}
@@ -253,7 +258,7 @@ public final class TransferNegotiation {
             if(!Boolean.TRUE.equals(seller.jZ()))seller.v(agreed,1);
             player.ae(salary);player.a((long)days,true);best.l.l(true);
             if(host!=null)field(host,"Nv",true);
-            finished=true;disable();close.setText("Fechar");message.setText("Transferência concluída por "+cash(agreed)+". Salário: "+cash(salary)+". Contrato: "+days+" dias.");
+            finished=true;disable();close.setText("Fechar");stage.setText("NEGOCIAÇÃO CONCLUÍDA");stage.setForeground(ModUi.SUCCESS);message.setForeground(ModUi.SUCCESS);message.setText("Transferência concluída por "+cash(agreed)+". Salário: "+cash(salary)+". Contrato: "+days+" dias.");
         }
     }
 }
