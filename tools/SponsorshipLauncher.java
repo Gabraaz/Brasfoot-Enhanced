@@ -407,6 +407,10 @@ public final class SponsorshipLauncher {
         private void build() {
             setDefaultCloseOperation(DISPOSE_ON_CLOSE);
             JPanel root = ModUi.panel(new BorderLayout(0, 20));
+            // The dialog content pane must paint its own background. A transparent
+            // root exposes the light native Swing layer used by the game.
+            root.setOpaque(true);
+            root.setBackground(ModUi.BG);
             root.setBorder(BorderFactory.createEmptyBorder(24, 24, 20, 24));
             root.add(ModUi.header("GESTÃO COMERCIAL", "Patrocínio",
                 club.name + "  ·  Temporada " + club.currentYear), BorderLayout.NORTH);
