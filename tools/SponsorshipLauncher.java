@@ -101,8 +101,11 @@ public final class SponsorshipLauncher {
                 Component mainScreen = findMainScreen((Container) frame);
                 if (mainScreen != null) {
                     JToolBar exactToolbar = toolbarField(mainScreen, "ve");
-                    if (exactToolbar != null && !hasSponsorshipButton(exactToolbar)) {
-                        installButton(frame, exactToolbar, mainScreen);
+                    if (exactToolbar != null) {
+                        if (!hasSponsorshipButton(exactToolbar)) {
+                            installButton(frame, exactToolbar, mainScreen);
+                        }
+                        MainDashboard.install(mainScreen);
                         continue;
                     }
                 }
