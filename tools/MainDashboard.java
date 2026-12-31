@@ -8,7 +8,7 @@ import javax.swing.table.*;
 
 /** Responsive composition and visual treatment for Brasfoot's main career screen. */
 public final class MainDashboard {
-    private static final String MARK = "enhanced.main.dashboard";
+    private static final String MARK = "enhanced.main.dashboard", COUNT = "enhanced.main.count";
     private MainDashboard() {}
 
     public static boolean install(Component component) {
@@ -28,7 +28,7 @@ public final class MainDashboard {
                     || shortcuts == null || squadSize == null || rosterScroll == null || roster == null) return false;
 
             themeNavigation(navigation);
-            themeLegacy(club); themeLegacy(player); themeLegacy(shortcuts);
+            themeClub(club, player, shortcuts, squadSize);
             themeRoster(roster, rosterScroll);
             screen.removeAll();
             screen.setLayout(new BorderLayout());
@@ -40,10 +40,39 @@ public final class MainDashboard {
             body.add(sidebar(club, lineup, player, shortcuts, squadSize), BorderLayout.WEST);
             body.add(rosterArea(roster, rosterScroll), BorderLayout.CENTER);
             screen.add(body, BorderLayout.CENTER);
-            screen.putClientProperty(MARK, Boolean.TRUE);
+            screen.putClientProperty(MARK, Boolean.TRUE); ModUi.markStyled(screen);
             screen.revalidate(); screen.repaint();
             return true;
         } catch (Throwable error) { return false; }
+    }
+
+    /** Hooked at the end of a.eg.qA(), which rebuilds the roster with the native metrics and colors. */
+    public static void refreshRoster(Object target) {
+        if (!installed(target)) return;
+        try {
+            JTable roster = field(target, "Iy", JTable.class);
+            themeTable(roster); bindCount(roster);
+        } catch (Throwable ignored) { /* Styling must never interrupt the career. */ }
+    }
+
+    /** Hooked at the end of a.eg.qu(), which repaints the native club colors. */
+    public static void refreshColors(Object target) {
+        if (!installed(target)) return;
+        try {
+            ((JComponent) target).setBackground(ModUi.BG);
+            themeClub(field(target, "wf", JPanel.class), field(target, "If", JComponent.class),
+                field(target, "Iv", JToolBar.class), field(target, "Ef", JLabel.class));
+        } catch (Throwable ignored) { /* Styling must never interrupt the career. */ }
+    }
+
+    private static boolean installed(Object target) {
+        return target instanceof JComponent && Boolean.TRUE.equals(((JComponent) target).getClientProperty(MARK));
+    }
+
+    private static void themeClub(JPanel club, JComponent player, JToolBar shortcuts, JLabel squadSize) {
+        themeLegacy(club); themeLegacy(player); themeLegacy(shortcuts);
+        player.setBorder(BorderFactory.createEmptyBorder());
+        squadSize.setForeground(ModUi.MUTED); squadSize.setFont(ModUi.font(12, true));
     }
 
     private static JComponent sidebar(JPanel club, JButton lineup, JComponent player,
@@ -56,10 +85,10 @@ public final class MainDashboard {
         lineup.setPreferredSize(new Dimension(324, 44)); lineup.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
         lineup.setAlignmentX(Component.LEFT_ALIGNMENT); stack.add(lineup); stack.add(Box.createVerticalStrut(14));
         stack.add(section("JOGADOR SELECIONADO")); stack.add(Box.createVerticalStrut(7));
-        player.setBorder(BorderFactory.createEmptyBorder()); stack.add(wrap(player, 10)); stack.add(Box.createVerticalStrut(10));
+        stack.add(wrap(player, 10)); stack.add(Box.createVerticalStrut(10));
         JPanel tools = ModUi.card(new BorderLayout(8, 0), 8); tools.setAlignmentX(Component.LEFT_ALIGNMENT);
         shortcuts.setFloatable(false); shortcuts.setOpaque(false); shortcuts.setBorder(null);
-        tools.add(shortcuts, BorderLayout.CENTER); squadSize.setForeground(ModUi.MUTED); squadSize.setFont(ModUi.font(12, true));
+        tools.add(shortcuts, BorderLayout.CENTER);
         tools.add(squadSize, BorderLayout.EAST); tools.setMaximumSize(new Dimension(Integer.MAX_VALUE, 66)); stack.add(tools);
         JScrollPane scroll = ModUi.scroll(stack); scroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
@@ -73,19 +102,20 @@ public final class MainDashboard {
         JLabel title = ModUi.label("Elenco principal", 20, ModUi.TEXT); title.setFont(ModUi.font(20, true));
         copy.add(title); copy.add(ModUi.muted("Escalação, condição física e desempenho do plantel")); heading.add(copy, BorderLayout.WEST);
         final JLabel count = ModUi.label("", 12, ModUi.ACCENT); count.setFont(ModUi.font(12, true)); count.setHorizontalAlignment(SwingConstants.RIGHT);
-        heading.add(count, BorderLayout.EAST); updateCount(count, table);
-        table.getModel().addTableModelListener(new TableModelListener(){public void tableChanged(TableModelEvent e){updateCount(count, table);}});
+        heading.add(count, BorderLayout.EAST); table.putClientProperty(COUNT, count); bindCount(table);
         area.add(heading, BorderLayout.NORTH); JPanel tableCard = ModUi.card(new BorderLayout(), 1);
         scroll.setBorder(BorderFactory.createEmptyBorder()); tableCard.add(scroll, BorderLayout.CENTER); area.add(tableCard, BorderLayout.CENTER); return area;
     }
 
+    private static void bindCount(final JTable table){final JLabel count=(JLabel)table.getClientProperty(COUNT);updateCount(count,table);table.getModel().addTableModelListener(new TableModelListener(){public void tableChanged(TableModelEvent e){updateCount(count,table);}});}
     private static void updateCount(JLabel label, JTable table){int n=table.getRowCount();label.setText(n+(n==1?" JOGADOR":" JOGADORES"));}
     private static JPanel wrap(JComponent content,int padding){JPanel card=ModUi.card(new BorderLayout(),padding);card.setAlignmentX(Component.LEFT_ALIGNMENT);card.add(content,BorderLayout.CENTER);Dimension p=content.getPreferredSize();int h=Math.max(80,p==null?160:p.height+padding*2);card.setMaximumSize(new Dimension(Integer.MAX_VALUE,h));return card;}
     private static JLabel section(String text){JLabel l=ModUi.label(text,11,ModUi.ACCENT);l.setFont(ModUi.font(11,true));l.setAlignmentX(Component.LEFT_ALIGNMENT);return l;}
 
     private static void themeNavigation(JToolBar bar){bar.setFloatable(false);bar.setOpaque(true);bar.setBackground(ModUi.BG);bar.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0,0,1,0,ModUi.BORDER),BorderFactory.createEmptyBorder(6,16,6,16)));bar.setPreferredSize(new Dimension(900,72));for(Component child:bar.getComponents()){if(child instanceof AbstractButton){AbstractButton b=(AbstractButton)child;ModUi.styleButton(b,"Patrocínio".equals(b.getText())?"accent":"quiet");b.setFont(ModUi.font(11,true));b.setPreferredSize(new Dimension(Math.max(62,b.getPreferredSize().width),58));}else if(child instanceof JToolBar.Separator)((JToolBar.Separator)child).setSeparatorSize(new Dimension(5,50));else if(child instanceof JLabel){JLabel l=(JLabel)child;l.setForeground(ModUi.TEXT);l.setFont(ModUi.font(12,true));l.setBorder(BorderFactory.createEmptyBorder(0,12,0,8));}}}
 
-    private static void themeRoster(final JTable table,JScrollPane scroll){table.setOpaque(true);table.setBackground(ModUi.SURFACE);table.setForeground(ModUi.TEXT);table.setFont(ModUi.font(13,false));table.setRowHeight(30);table.setShowGrid(true);table.setShowVerticalLines(false);table.setGridColor(ModUi.BORDER);table.setIntercellSpacing(new Dimension(0,1));table.setSelectionBackground(new Color(0x40533d));table.setSelectionForeground(ModUi.TEXT);table.setFillsViewportHeight(true);table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);table.setRowMargin(0);table.setBorder(null);JTableHeader h=table.getTableHeader();h.setOpaque(true);h.setBackground(ModUi.SURFACE_ALT);h.setForeground(ModUi.TEXT);h.setFont(ModUi.font(11,true));h.setPreferredSize(new Dimension(h.getPreferredSize().width,34));h.setDefaultRenderer(new HeaderRenderer());styleColumns(table);table.addPropertyChangeListener("model",e->SwingUtilities.invokeLater(()->styleColumns(table)));scroll.setOpaque(true);scroll.setBackground(ModUi.BG);scroll.getViewport().setOpaque(true);scroll.getViewport().setBackground(ModUi.BG);ModUi.styleScrollPane(scroll);}
+    private static void themeRoster(JTable table,JScrollPane scroll){themeTable(table);scroll.setOpaque(true);scroll.setBackground(ModUi.BG);scroll.getViewport().setOpaque(true);scroll.getViewport().setBackground(ModUi.BG);ModUi.styleScrollPane(scroll);}
+    private static void themeTable(JTable table){table.setOpaque(true);table.setBackground(ModUi.SURFACE);table.setForeground(ModUi.TEXT);table.setFont(ModUi.font(13,false));table.setRowHeight(30);table.setShowGrid(true);table.setShowVerticalLines(false);table.setGridColor(ModUi.BORDER);table.setIntercellSpacing(new Dimension(0,1));table.setSelectionBackground(new Color(0x40533d));table.setSelectionForeground(ModUi.TEXT);table.setFillsViewportHeight(true);table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);table.setRowMargin(0);table.setBorder(null);JTableHeader h=table.getTableHeader();h.setOpaque(true);h.setBackground(ModUi.SURFACE_ALT);h.setForeground(ModUi.TEXT);h.setFont(ModUi.font(11,true));h.setPreferredSize(new Dimension(h.getPreferredSize().width,34));h.setDefaultRenderer(new HeaderRenderer());styleColumns(table);}
     private static void styleColumns(JTable table){if(table.getColumnModel()==null)return;for(int view=0;view<table.getColumnCount();view++){TableColumn c=table.getColumnModel().getColumn(view);String name=String.valueOf(c.getHeaderValue());int model=c.getModelIndex();TableCellRenderer delegate=c.getCellRenderer();if(delegate instanceof DashboardRenderer||delegate instanceof EnergyRenderer)continue;if(delegate==null&&model<table.getModel().getColumnCount())delegate=table.getDefaultRenderer(table.getModel().getColumnClass(model));if(delegate==null)delegate=new DefaultTableCellRenderer();c.setCellRenderer("Energia".equalsIgnoreCase(name)?new EnergyRenderer():new DashboardRenderer(delegate,name));configureWidth(c,name);}}
     private static void configureWidth(TableColumn c,String n){if("Nome".equalsIgnoreCase(n)){c.setPreferredWidth(250);c.setMinWidth(170);return;}if("Energia".equalsIgnoreCase(n)){c.setPreferredWidth(110);c.setMinWidth(90);c.setMaxWidth(145);return;}if("Salário".equalsIgnoreCase(n)||"Passe".equalsIgnoreCase(n)){c.setPreferredWidth(95);c.setMinWidth(72);return;}if("Car.".equalsIgnoreCase(n)){c.setPreferredWidth(90);c.setMinWidth(70);return;}if("Idade".equalsIgnoreCase(n)||"NM".equalsIgnoreCase(n)){c.setPreferredWidth(62);c.setMinWidth(50);c.setMaxWidth(82);return;}if(n.length()<=2){c.setPreferredWidth(44);c.setMinWidth(34);c.setMaxWidth(58);}}
 

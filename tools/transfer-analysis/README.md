@@ -36,3 +36,30 @@ Patrocínio: o contrato usa `save:<nome do save>#club:<id>` em `mods/patrocinios
 ## Design system
 
 `../ModUi.java` concentra cores, tipografia, espaçamento, cards, botões, inputs, foco, estados desabilitados, ícones vetoriais e adaptação das janelas Swing. O launcher, a barra principal, patrocínios e todas as etapas da negociação usam o mesmo padrão visual escuro com destaque verde. As telas nativas abertas depois do launcher recebem uma camada conservadora de contraste e tipografia sem alterar seus layouts, listeners ou modelos.
+
+## Primeiro quadro
+
+A tela nativa não pode aparecer nem por um instante antes da nova. Por isso o visual entra antes do primeiro desenho, nunca por `invokeLater` nem pelo observador periódico (que ficou só como rede de segurança):
+
+- `a.eg` (tela principal, recriada a cada partida ou evento): gancho no fim do construtor chama `SponsorshipLauncher.prepareMainScreen`.
+- `a.eg.qA()` (monta o elenco) e `a.eg.qu()` (cores do clube) repõem o estilo nativo na tela já aberta: `MainDashboard.refreshRoster` e `refreshColors` corrigem na mesma chamada.
+- `a.gq` (menu inicial): gancho no fim do construtor. Antes disso o jogo ainda não decidiu se mostra "Registrar jogo".
+- `best.n.cW()` (abre o editor `d.n`): gancho no fim, porque o jogo ainda muda a tabela depois do `setVisible`.
+- Diálogos: `ModUi.install` estiliza no evento de hierarquia, com a janela ainda fora da tela. O tamanho da negociação vai por `ModUi.fitBeforeShow`.
+
+`../FirstFrameTest.java` verifica essas regras com as telas reais do jogo.
+
+## Trocas de tela sem espera
+
+`../GameSpeed.java` tira as esperas que o próprio Brasfoot coloca em cada troca de tela. O `PatchTransfers` só redireciona chamadas que já existiam, com os mesmos argumentos e o mesmo retorno. Regras do jogo e formato dos arquivos não mudam:
+
+- `ImageIO.read` em `paintComponent` (`components.E`, `F`, `N`, `c`, `a.cD` e `a.dz`): o fundo de 1978x1166 era relido do disco a cada redesenho. `readImage` guarda a imagem até o arquivo mudar.
+- `Clip.close()` em `a.dV.qb()`: fechar um som no trecho final trava com a thread que o toca até o limite de 2 s do Java. `closeClip` para o som na hora e libera o resto em segundo plano.
+- `a.eg.ru()` chamado por `best.f.ap()` (salvamento automático): `autoSave` pinta a tela principal antes de salvar. O aviso "Salvando jogo..." continua bloqueando o jogo, mas só aparece se o salvamento passar de 600 ms. No salvamento manual ele aparece sempre.
+- `JFrame.setVisible` em `best.S`: a janela principal espera a primeira tela e abre já pintada. Antes, a área de trabalho aparecia entre o menu inicial e a carreira.
+- `ObjectInputStream` em `best.U` e `d.av`: os mais de 800 arquivos de times são lidos em blocos, e não de poucos em poucos bytes.
+- `getResourceAsStream` nos construtores de `best.M`: dois textos eram reabertos para cada nome de jogador inventado.
+
+Enquanto o menu inicial está aberto, `GameSpeed.warmUp` traz para a memória classes, imagens, ícones, letras e os leitores do save. As classes são só ligadas, nunca inicializadas, então nada do jogo roda antes da hora. A lista fica em `mods/warm-up.txt`, gerada pelo `PatchTransfers`.
+
+`../GameSpeedTest.java` verifica cada um desses pontos.

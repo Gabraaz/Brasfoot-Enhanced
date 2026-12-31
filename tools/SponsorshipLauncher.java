@@ -43,8 +43,9 @@ import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
 /**
- * Entry point used by the sponsorship mod. It starts Brasfoot unchanged, then
- * adds one button to the existing main toolbar at runtime.
+ * Entry point used by the sponsorship mod. Brasfoot calls {@link #prepareMainScreen}
+ * whenever it builds the career screen, so the mod interface is in place before the
+ * first frame. The watcher only settles seasons and covers unexpected screens.
  */
 public final class SponsorshipLauncher {
     private static final String BUTTON_MARKER = "brasfoot.sponsorship.button";
@@ -97,17 +98,12 @@ public final class SponsorshipLauncher {
                 continue;
             }
             try {
-                fitFrameToMonitor((JFrame) frame);
+                if ("a.gq".equals(frame.getClass().getName())) {
+                    centerLauncher((JFrame) frame);
+                }
                 Component mainScreen = findMainScreen((Container) frame);
-                if (mainScreen != null) {
-                    JToolBar exactToolbar = toolbarField(mainScreen, "ve");
-                    if (exactToolbar != null) {
-                        if (!hasSponsorshipButton(exactToolbar)) {
-                            installButton(frame, exactToolbar, mainScreen);
-                        }
-                        MainDashboard.install(mainScreen);
-                        continue;
-                    }
+                if (mainScreen != null && composeMainScreen((JFrame) frame, mainScreen)) {
+                    continue;
                 }
 
                 List<JToolBar> toolbars = new ArrayList<JToolBar>();
@@ -134,6 +130,36 @@ public final class SponsorshipLauncher {
         if (club != null) {
             Store.settleNewSeasons(club);
         }
+    }
+
+    /**
+     * Hooked by PatchTransfers at the end of the a.eg constructor. Brasfoot builds a new
+     * career screen after every match or event; composing it here, before it reaches the
+     * window, is what keeps the native layout from ever being painted.
+     */
+    public static void prepareMainScreen(Object screen) {
+        try {
+            Field owner = screen.getClass().getDeclaredField("Br");
+            owner.setAccessible(true);
+            composeMainScreen((JFrame) owner.get(screen), (Component) screen);
+        } catch (Throwable error) {
+            log("Falha ao preparar a tela principal: " + error);
+        }
+    }
+
+    private static boolean composeMainScreen(JFrame frame, Component mainScreen) {
+        JToolBar toolbar = toolbarField(mainScreen, "ve");
+        if (toolbar == null) {
+            return false;
+        }
+        if (frame != null) {
+            fitFrameToMonitor(frame);
+        }
+        if (!hasSponsorshipButton(toolbar)) {
+            installButton(frame, toolbar, mainScreen);
+        }
+        MainDashboard.install(mainScreen);
+        return true;
     }
 
     private static Component findMainScreen(Container parent) {
@@ -260,52 +286,20 @@ public final class SponsorshipLauncher {
     }
 
     private static void fitFrameToMonitor(JFrame frame) {
-        Component mainScreen = findMainScreen(frame);
-        if (mainScreen == null) {
-            if ("a.gq".equals(frame.getClass().getName())) {
-                centerLauncher(frame);
-            }
-            return;
-        }
-        GraphicsConfiguration configuration = frame.getGraphicsConfiguration();
-        if (configuration == null) {
-            return;
-        }
         if (Boolean.TRUE.equals(frame.getRootPane().getClientProperty(RESOLUTION_MARKER))) {
             return;
         }
-        Rectangle monitor = configuration.getBounds();
-        Insets insets = Toolkit.getDefaultToolkit().getScreenInsets(configuration);
-        Rectangle usable = new Rectangle(
-            monitor.x + insets.left,
-            monitor.y + insets.top,
-            monitor.width - insets.left - insets.right,
-            monitor.height - insets.top - insets.bottom);
-        final Component previousGlass = frame.getGlassPane();
-        final JPanel loadingCover = new JPanel(new BorderLayout());
-        loadingCover.setOpaque(true);
-        loadingCover.setBackground(ModUi.BG);
-        JLabel loadingText = new JLabel("Carregando Brasfoot...", SwingConstants.CENTER);
-        loadingText.setForeground(ModUi.TEXT);
-        loadingText.setFont(ModUi.font(16, false));
-        loadingCover.add(loadingText, BorderLayout.CENTER);
-        frame.setGlassPane(loadingCover);
-        loadingCover.setVisible(true);
+        Rectangle usable = ModUi.usable(frame);
         frame.getContentPane().setBackground(ModUi.BG);
         frame.setMaximizedBounds(usable);
-        frame.setBounds(usable);
-        frame.setExtendedState(frame.getExtendedState() | Frame.MAXIMIZED_BOTH);
+        // Brasfoot already opens this frame maximized; resizing it again would only cause a visible jump.
+        if (!usable.equals(frame.getBounds())) {
+            frame.setBounds(usable);
+        }
+        if ((frame.getExtendedState() & Frame.MAXIMIZED_BOTH) != Frame.MAXIMIZED_BOTH) {
+            frame.setExtendedState(frame.getExtendedState() | Frame.MAXIMIZED_BOTH);
+        }
         frame.getRootPane().putClientProperty(RESOLUTION_MARKER, Boolean.TRUE);
-
-        javax.swing.Timer reveal = new javax.swing.Timer(350, new ActionListener() {
-            public void actionPerformed(ActionEvent event) {
-                ((javax.swing.Timer) event.getSource()).stop();
-                loadingCover.setVisible(false);
-                frame.setGlassPane(previousGlass);
-            }
-        });
-        reveal.setRepeats(false);
-        reveal.start();
         log("Janela ajustada ao monitor: " + usable.width + "x" + usable.height
             + " em " + usable.x + "," + usable.y + ".");
     }

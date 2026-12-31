@@ -14,6 +14,7 @@ import static mods.NegotiationRules.*;
 
 /** Adapter for verified career fields; mod state is stored externally per save. */
 public final class TransferNegotiation {
+    private static final int DIALOG_WIDTH=820,DIALOG_HEIGHT=690;
     private TransferNegotiation() {}
 
     static Object field(Object owner, String name) {
@@ -146,10 +147,10 @@ public final class TransferNegotiation {
         JDialog dialog=(JDialog)field(host,"ub"); JPanel container=(JPanel)host;
         container.removeAll();container.setLayout(new BorderLayout());
         container.add(new Panel(dialog,p,buyer,incoming,amount,incoming?host:null));
-        SwingUtilities.invokeLater(()->size(dialog));
+        ModUi.fitBeforeShow(dialog,DIALOG_WIDTH,DIALOG_HEIGHT);
     }
     static void size(JDialog d) {
-        ModUi.fitDialog(d,820,690);
+        ModUi.fitDialog(d,DIALOG_WIDTH,DIALOG_HEIGHT);
     }
     static String cash(int n) {return best.C.c(n);}
 
