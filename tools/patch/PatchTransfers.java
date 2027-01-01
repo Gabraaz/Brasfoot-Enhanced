@@ -21,12 +21,13 @@ public final class PatchTransfers {
         entries.keySet().removeIf(name->name.startsWith("mods/")&&!name.equals("mods/")||name.startsWith("com/formdev/flatlaf/"));
         check("esperas",speed(entries),22);
         check("inícios de carreira",career(entries),4);
-        int hooks=Hooks.apply(entries,tools.resolve("patch/hooks"));
         Map<String,Integer> screens=ScreenRules.apply(entries);
+        int hooks=Hooks.apply(entries,tools.resolve("patch/hooks"));
         check("chamadas de interface",screens.values().stream().mapToInt(Integer::intValue).sum(),INTERFACE_CALLS);
         add(entries,classes,tools);
         ByteArrayOutputStream result=new ByteArrayOutputStream();result.write(bytes,0,offset);
-        try(ZipOutputStream zip=new ZipOutputStream(result)){for(var e:entries.entrySet()){zip.putNextEntry(new ZipEntry(e.getKey()));zip.write(e.getValue());zip.closeEntry();}}
+        try(ZipOutputStream zip=new ZipOutputStream(result)){for(var e:entries.entrySet()){// The same date always: the same sources give the same file.
+            ZipEntry entry=new ZipEntry(e.getKey());entry.setTimeLocal(java.time.LocalDateTime.of(2026,1,1,0,0));zip.putNextEntry(entry);zip.write(e.getValue());zip.closeEntry();}}
         Files.write(output,result.toByteArray(),StandardOpenOption.CREATE_NEW);
         System.out.println("Executável de teste: "+output+" ("+hooks+" ganchos, "+screens+")");
     }

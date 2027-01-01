@@ -35,7 +35,9 @@ final class Hooks {
                 // The game classes are not in the class path of this program; no method patched here merges two of them.
                 @Override protected String getCommonSuperClass(String a,String b){try{return super.getCommonSuperClass(a,b);}catch(Throwable unknown){return "java/lang/Object";}}
             };
-            node.accept(writer);entries.put(e.getKey()+".class",writer.toByteArray());
+            // Written once more from scratch, so that patching a patched class gives the same bytes.
+            node.accept(writer);ClassNode done=new ClassNode();new ClassReader(writer.toByteArray()).accept(done,0);
+            ClassWriter clean=new ClassWriter(0);done.accept(clean);entries.put(e.getKey()+".class",clean.toByteArray());
         }
         return total;
     }
