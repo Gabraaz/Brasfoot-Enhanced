@@ -1,6 +1,6 @@
 package mods;
 
-/** Opening screen, new and saved careers, invitations and the end of a season. */
+/** The opening screen, saved careers and the start of a new one. */
 final class CareerScreens {
     private CareerScreens() {}
     static void register() {}

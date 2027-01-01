@@ -1,6 +1,6 @@
 package mods;
 
-/** Lineup, match day, substitutions, penalties and results. */
+/** The match, penalty shootouts and the results of the round. */
 final class MatchScreens {
     private MatchScreens() {}
     static void register() {}
