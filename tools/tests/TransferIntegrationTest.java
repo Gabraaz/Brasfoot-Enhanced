@@ -33,7 +33,7 @@ public final class TransferIntegrationTest {
             panel.setSize(820,690);layout(panel);
             java.awt.image.BufferedImage preview=new java.awt.image.BufferedImage(820,690,java.awt.image.BufferedImage.TYPE_INT_RGB);
             java.awt.Graphics2D graphics=preview.createGraphics();panel.paint(graphics);graphics.dispose();
-            javax.imageio.ImageIO.write(preview,"png",new File("tools/transfer-analysis/negotiation-preview.png"));
+            File picture=new File("tools/build/previews/negotiation.png");picture.getParentFile().mkdirs();javax.imageio.ImageIO.write(preview,"png",picture);
             panel.offer.setValue(panel.minimum);panel.submit();
             check(panel.contract,"Club agreement should open salary stage");
             check(p.fg()==seller && buyer.kb()==100000000,"No transfer before contract agreement");

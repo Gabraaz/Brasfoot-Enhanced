@@ -1,5 +1,5 @@
 param(
-    [string]$Executable = (Join-Path $PSScriptRoot "..\bf 26-27 - patrocinio.exe")
+    [string]$Executable = (Join-Path $PSScriptRoot "..\..\Brasfoot Enhanced.exe")
 )
 
 $ErrorActionPreference = "Stop"

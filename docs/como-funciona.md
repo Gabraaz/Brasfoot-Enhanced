@@ -1,9 +1,33 @@
-# Mapeamento de transferências
+# Como o mod funciona por dentro
 
-O módulo está implementado em `../NegotiationRules.java` e `../TransferNegotiation.java`.
-`../build-transfers.ps1` gera um executável separado e executa testes com dados fictícios.
+Para quem vai mexer no código. O código-fonte do Brasfoot não está aqui: a montagem abre o executável, liga o jogo ao mod e grava uma cópia nova.
 
-Entradas confirmadas por inspeção do bytecode:
+## Pastas
+
+| Pasta | O que tem |
+| --- | --- |
+| `tools/src` | O mod, que entra no jogo como pacote `mods` |
+| `tools/patch` | `PatchTransfers`, que altera as classes do jogo para chamar o mod |
+| `tools/tests` | Os testes, que usam as classes reais do jogo com dados inventados |
+| `tools/legacy` | Correções únicas de setembro de 2026, já aplicadas. Ficam como registro |
+
+## Montar e testar
+
+É preciso o JDK 19 em `C:\Program Files\Java\jdk-19`. Na pasta do projeto:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/build.ps1
+```
+
+O executável novo e as imagens de conferência ficam em `tools/build`. O jogo instalado não é alterado: só troque o `Brasfoot Enhanced.exe` se todos os testes passarem. Montar de novo sobre um executável já montado não duplica nada.
+
+Os nomes abaixo (`a.iA`, `best.F`...) são os do jogo, que vem com o código embaralhado. Foram confirmados por inspeção do bytecode.
+
+## Transferências
+
+O módulo está em `NegotiationRules.java` (regras) e `TransferNegotiation.java` (telas).
+
+Entradas no jogo:
 
 - `a.iA`: mercado; `FN` = Comprar, `MK` = Fazer oferta; `sG()` atualiza disponibilidade; `sA()` abre oferta, preservando verificação de registro `c.a.vL()`.
 - `a.cz`: diálogo de oferta; `oL()` avalia valor e exige salário; o booleano `CZ` diferencia empréstimos.
@@ -31,11 +55,13 @@ Limitações explícitas desta versão:
 
 Testes: rejeição/contraproposta/aceite, influência de salário e reputação, orçamento, limite de rodadas, transferência nativa, débito/crédito único, prazo e salário, bloqueio persistente por save e expiração após 14 dias.
 
-Patrocínio: o contrato usa `save:<nome do save>#club:<id>` em `mods/patrocinios.properties`. O texto da partida/rodada deixa de compor a identidade, e uma carreira nova não herda o contrato de outra. Nenhum campo é adicionado às classes serializadas do jogo, preservando saves antigos.
+## Patrocínio
 
-## Design system
+O contrato usa `save:<nome do save>#club:<id>` em `mods/patrocinios.properties`. O texto da partida/rodada deixa de compor a identidade, e uma carreira nova não herda o contrato de outra. Nenhum campo é adicionado às classes serializadas do jogo, preservando saves antigos.
 
-`../ModUi.java` concentra cores, tipografia, espaçamento, cards, botões, inputs, foco, estados desabilitados, ícones vetoriais e adaptação das janelas Swing. O launcher, a barra principal, patrocínios e todas as etapas da negociação usam o mesmo padrão visual escuro com destaque verde. As telas nativas abertas depois do launcher recebem uma camada conservadora de contraste e tipografia sem alterar seus layouts, listeners ou modelos.
+## Visual
+
+`ModUi.java` concentra cores, tipografia, espaçamento, cards, botões, inputs, foco, estados desabilitados, ícones vetoriais e adaptação das janelas Swing. O launcher, a barra principal, patrocínios e todas as etapas da negociação usam o mesmo padrão visual escuro com destaque verde. As telas nativas abertas depois do launcher recebem uma camada conservadora de contraste e tipografia sem alterar seus layouts, listeners ou modelos.
 
 ## Primeiro quadro
 
@@ -47,11 +73,11 @@ A tela nativa não pode aparecer nem por um instante antes da nova. Por isso o v
 - `best.n.cW()` (abre o editor `d.n`): gancho no fim, porque o jogo ainda muda a tabela depois do `setVisible`.
 - Diálogos: `ModUi.install` estiliza no evento de hierarquia, com a janela ainda fora da tela. O tamanho da negociação vai por `ModUi.fitBeforeShow`.
 
-`../FirstFrameTest.java` verifica essas regras com as telas reais do jogo.
+`FirstFrameTest.java` verifica essas regras com as telas reais do jogo.
 
 ## Trocas de tela sem espera
 
-`../GameSpeed.java` tira as esperas que o próprio Brasfoot coloca em cada troca de tela. O `PatchTransfers` só redireciona chamadas que já existiam, com os mesmos argumentos e o mesmo retorno. Regras do jogo e formato dos arquivos não mudam:
+`GameSpeed.java` tira as esperas que o próprio Brasfoot coloca em cada troca de tela. O `PatchTransfers` só redireciona chamadas que já existiam, com os mesmos argumentos e o mesmo retorno. Regras do jogo e formato dos arquivos não mudam:
 
 - `ImageIO.read` em `paintComponent` (`components.E`, `F`, `N`, `c`, `a.cD` e `a.dz`): o fundo de 1978x1166 era relido do disco a cada redesenho. `readImage` guarda a imagem até o arquivo mudar.
 - `Clip.close()` em `a.dV.qb()`: fechar um som no trecho final trava com a thread que o toca até o limite de 2 s do Java. `closeClip` para o som na hora e libera o resto em segundo plano.
@@ -62,4 +88,4 @@ A tela nativa não pode aparecer nem por um instante antes da nova. Por isso o v
 
 Enquanto o menu inicial está aberto, `GameSpeed.warmUp` traz para a memória classes, imagens, ícones, letras e os leitores do save. As classes são só ligadas, nunca inicializadas, então nada do jogo roda antes da hora. A lista fica em `mods/warm-up.txt`, gerada pelo `PatchTransfers`.
 
-`../GameSpeedTest.java` verifica cada um desses pontos.
+`GameSpeedTest.java` verifica cada um desses pontos.
