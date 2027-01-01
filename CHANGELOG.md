@@ -1,8 +1,9 @@
 # Histórico de mudanças
 
-## Próxima versão
+## 1.2.1 (01/01/2027)
 
 **Corrigido**
+- A coluna Energia mostrava 0% para todo o elenco. Agora mostra a energia real de cada jogador: verde a partir de 80%, amarelo a partir de 50% e vermelho abaixo disso.
 - Quem baixava o jogo pelo GitHub não conseguia salvar: o jogo parecia salvar, mas nada era gravado.
 
 **Projeto**

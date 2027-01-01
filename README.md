@@ -2,7 +2,7 @@
 
 Mod para o Brasfoot 22-23, no Windows, com patrocínios, negociação de jogadores e visual novo.
 
-![Menu inicial do jogo, com Novo jogo, Jogo salvo e Editor](docs/imagens/menu.png)
+![Tela principal, com o clube à esquerda e o elenco à direita](docs/imagens/tela-principal.png)
 
 ## O que muda no jogo
 
@@ -11,9 +11,9 @@ Mod para o Brasfoot 22-23, no Windows, com patrocínios, negociação de jogador
 - **Visual novo:** o menu inicial, a tela principal, os patrocínios e as negociações foram redesenhados. Muitas das outras telas ganharam botões e tabelas no mesmo estilo.
 - **Trocas de tela rápidas:** voltar de uma partida podia travar o jogo por 2 segundos. Agora é quase instantâneo.
 
-| Patrocínios | Negociação |
-| --- | --- |
-| ![Tela de patrocínio com as propostas das marcas](docs/imagens/patrocinio.png) | ![Tela de negociação com valor, salário e duração do contrato](docs/imagens/negociacao.png) |
+| Patrocínios | Negociação | Menu inicial |
+| --- | --- | --- |
+| ![Tela de patrocínio com as propostas das marcas](docs/imagens/patrocinio.png) | ![Tela de negociação com valor, salário e duração do contrato](docs/imagens/negociacao.png) | ![Menu inicial com Novo jogo, Jogo salvo e Editor](docs/imagens/menu.png) |
 
 ## Como jogar
 

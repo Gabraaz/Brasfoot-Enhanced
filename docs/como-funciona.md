@@ -63,6 +63,8 @@ O contrato usa `save:<nome do save>#club:<id>` em `mods/patrocinios.properties`.
 
 `ModUi.java` concentra cores, tipografia, espaçamento, cards, botões, inputs, foco, estados desabilitados, ícones vetoriais e adaptação das janelas Swing. O launcher, a barra principal, patrocínios e todas as etapas da negociação usam o mesmo padrão visual escuro com destaque verde. As telas nativas abertas depois do launcher recebem uma camada conservadora de contraste e tipografia sem alterar seus layouts, listeners ou modelos.
 
+Na tabela do elenco (`b.Q`), toda célula traz o jogador inteiro (`best.F`), e não o valor da coluna. Quem desenha a célula escolhe o dado: a coluna Energia usa `fp()`, de 0 a 100.
+
 ## Primeiro quadro
 
 A tela nativa não pode aparecer nem por um instante antes da nova. Por isso o visual entra antes do primeiro desenho, nunca por `invokeLater` nem pelo observador periódico (que ficou só como rede de segurança):

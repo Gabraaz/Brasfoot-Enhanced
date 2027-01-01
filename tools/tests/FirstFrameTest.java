@@ -24,9 +24,10 @@ public final class FirstFrameTest {
     }
 
     /** The real career screen over a made-up club. */
-    static JPanel career(JFrame frame)throws Exception{
+    static JPanel career(JFrame frame,best.F... squad)throws Exception{
         best.ah club=new best.ah(),rival=new best.ah();best.al league=new best.al("Paulista");best.I match=new best.I();
         for(best.ah team:new best.ah[]{club,rival}){team.N(new ArrayList());team.h(league);TransferNegotiation.field(team,"mV","Clube");}
+        for(best.F player:squad){player.n(club);club.kc().add(player);}
         league.z(club);match.s(club);match.t(rival);TransferNegotiation.field(match,"fx",new f.A());best.f.a(club,match);
         return new a.eg(frame);
     }
