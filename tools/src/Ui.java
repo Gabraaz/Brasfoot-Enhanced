@@ -126,8 +126,12 @@ public final class Ui {
 
     // ------------------------------------------------------------------ text
 
-    /** Draws text exactly as the labels do. */
-    static void write(JComponent owner, Graphics g, String s, int x, int y) { com.formdev.flatlaf.ui.FlatUIUtils.drawString(owner, g, s, x, y); }
+    /** Draws text exactly as the labels do. Components without a look and feel of their own, such as ours, do not know how Windows smooths letters. */
+    static void write(JComponent owner, Graphics g, String s, int x, int y) {
+        Object smoothing = Toolkit.getDefaultToolkit().getDesktopProperty("awt.font.desktophints");
+        if (smoothing instanceof Map) ((Graphics2D) g).addRenderingHints((Map<?, ?>) smoothing);
+        com.formdev.flatlaf.ui.FlatUIUtils.drawString(owner, g, s, x, y);
+    }
     private static <T extends JLabel> T text(T l, int size, boolean strong, Color color) { l.setOpaque(false); l.setBorder(null); l.setFont(Theme.font(size, strong)); l.setForeground(color); l.setPreferredSize(null); l.setMaximumSize(null); l.setMinimumSize(null); l.setHorizontalAlignment(SwingConstants.LEADING); l.setIconTextGap(8); return l; }
     /** Name of a page. */
     public static JLabel title(String s) { return title(new JLabel(s)); }
