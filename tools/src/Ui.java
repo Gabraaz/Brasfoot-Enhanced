@@ -1,0 +1,408 @@
+package mods;
+
+import java.awt.*;
+import java.awt.event.*;
+import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BufferedImage;
+import java.lang.reflect.Field;
+import java.util.*;
+import java.util.List;
+import java.util.function.Consumer;
+import javax.imageio.ImageIO;
+import javax.swing.*;
+import javax.swing.text.JTextComponent;
+
+/**
+ * The pieces every screen is made of. Brasfoot's own components keep their listeners and data: a screen takes them from the
+ * native panel ({@link #field}), gives them a role (title, primary, input...) and puts them in a new layout (row, col, card...).
+ */
+public final class Ui {
+    private Ui() {}
+
+    // ------------------------------------------------------------------ layout
+
+    public static JPanel panel(LayoutManager layout) { JPanel p = new JPanel(layout); p.setOpaque(false); return p; }
+    /** Children side by side, centered vertically. An Integer among them is extra space; {@link #fill} pushes the rest to the end. */
+    public static JPanel row(int gap, Object... parts) { return add(panel(new Flex(false, gap)), false, parts); }
+    /** Children one below the other, as wide as the column. */
+    public static JPanel col(int gap, Object... parts) { return add(panel(new Flex(true, gap)), true, parts); }
+    private static JPanel add(JPanel p, boolean vertical, Object... parts) {
+        for (Object part : parts) if (part instanceof Integer) p.add(vertical ? space(0, (Integer) part) : space((Integer) part, 0)); else if (part != null) p.add((Component) part);
+        return p;
+    }
+    /** Equal columns; every line is as tall as its tallest child. */
+    public static JPanel grid(int columns, int gapX, int gapY, Component... parts) { JPanel p = panel(new Cells(columns, gapX, gapY)); for (Component c : parts) if (c != null) p.add(c); return p; }
+    /** A component that only pushes its neighbors apart. */
+    public static JComponent fill() { return grow(space(0, 0)); }
+    public static JComponent space(int width, int height) { JComponent c = new JComponent() {}; c.setPreferredSize(new Dimension(width, height)); c.setMinimumSize(new Dimension(0, 0)); return c; }
+    public static <T extends JComponent> T grow(T c) { return grow(c, 1); }
+    public static <T extends JComponent> T grow(T c, double weight) { c.putClientProperty(Flex.GROW, weight); return c; }
+    public static <T extends JComponent> T width(T c, int width) { c.putClientProperty(Flex.WIDTH, width); return c; }
+    public static <T extends JComponent> T height(T c, int height) { c.putClientProperty(Flex.HEIGHT, height); return c; }
+    /** "fill", "start", "center" or "end", across the direction of the row or column. */
+    public static <T extends JComponent> T align(T c, String where) { c.putClientProperty(Flex.ALIGN, where); return c; }
+    public static <T extends JComponent> T pad(T c, int top, int left, int bottom, int right) { c.setBorder(BorderFactory.createEmptyBorder(top, left, bottom, right)); return c; }
+    /** Takes a native component out of its old panel, ready for a new place. */
+    public static <T extends Component> T detach(T c) { if (c.getParent() != null) c.getParent().remove(c); return c; }
+
+    private static final class Cells implements LayoutManager {
+        final int columns, gapX, gapY;
+        Cells(int columns, int gapX, int gapY) { this.columns = columns; this.gapX = gapX; this.gapY = gapY; }
+        private List<Component> shown(Container p) { List<Component> l = new ArrayList<>(); for (Component c : p.getComponents()) if (c.isVisible()) l.add(c); return l; }
+        private int line(List<Component> all, int from, int width) { int h = 0; for (int i = from; i < Math.min(all.size(), from + columns); i++) h = Math.max(h, Flex.wanted(all.get(i), width).height); return h; }
+        public Dimension preferredLayoutSize(Container p) {
+            List<Component> all = shown(p); Insets in = p.getInsets(); int w = 0, h = 0;
+            for (Component c : all) w = Math.max(w, Flex.wanted(c, 0).width);
+            for (int i = 0; i < all.size(); i += columns) h += line(all, i, 0) + (i > 0 ? gapY : 0);
+            return new Dimension(w * columns + gapX * (columns - 1) + in.left + in.right, h + in.top + in.bottom);
+        }
+        public Dimension minimumLayoutSize(Container p) { Dimension d = preferredLayoutSize(p); return new Dimension(Math.min(d.width, 40 * columns), d.height); }
+        public void layoutContainer(Container p) {
+            List<Component> all = shown(p); Insets in = p.getInsets(); double w = (p.getWidth() - in.left - in.right - gapX * (columns - 1)) / (double) columns;
+            int y = in.top, rows = (all.size() + columns - 1) / columns, free = 0;
+            for (int i = 0; i < all.size(); i += columns) free += line(all, i, (int) w) + (i > 0 ? gapY : 0);
+            // Cards marked to grow share the height that is left.
+            boolean grows = false; for (Component c : all) if (c instanceof JComponent && ((JComponent) c).getClientProperty(Flex.GROW) != null) grows = true;
+            free = grows ? Math.max(0, p.getHeight() - in.top - in.bottom - free) : 0;
+            for (int i = 0; i < all.size(); i += columns) {
+                int h = line(all, i, (int) w) + free / Math.max(1, rows);
+                for (int k = i; k < Math.min(all.size(), i + columns); k++) { int x = in.left + (int) Math.round((k - i) * (w + gapX)); all.get(k).setBounds(x, y, in.left + (int) Math.round((k - i) * (w + gapX) + w) - x, h); }
+                y += h + gapY;
+            }
+        }
+        public void addLayoutComponent(String name, Component c) {}
+        public void removeLayoutComponent(Component c) {}
+    }
+
+    // ------------------------------------------------------------------ surfaces
+
+    /** A rounded surface. Never put one inside another: separate the parts of a card with space or {@link #line}. */
+    public static class Card extends JPanel {
+        private Color color = Theme.SURFACE, edge; private int arc = 12;
+        public Card(LayoutManager layout) { super(layout); setOpaque(false); }
+        public Card color(Color c) { color = c; repaint(); return this; }
+        public Card edge(Color c) { edge = c; repaint(); return this; }
+        public Card arc(int a) { arc = a; return this; }
+        @Override protected void paintComponent(Graphics g) {
+            Graphics2D a = Icons.smooth(g); a.setColor(color); a.fill(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), arc, arc));
+            if (edge != null) { a.setColor(edge); a.draw(new RoundRectangle2D.Double(.5, .5, getWidth() - 1, getHeight() - 1, arc, arc)); }
+            a.dispose();
+        }
+        /** Tables and pictures inside follow the rounded corners. */
+        @Override protected void paintChildren(Graphics g) {
+            Insets in = getInsets();
+            if (in.top >= 6 && in.left >= 4) { super.paintChildren(g); return; }
+            Graphics2D a = (Graphics2D) g.create(); a.clip(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), arc, arc)); super.paintChildren(a); a.dispose();
+        }
+    }
+    public static Card card(int gap, Object... parts) { Card c = new Card(new Flex(true, gap)); add(c, true, parts); return pad(c, 16, 18, 16, 18); }
+    /** A card with its title and, at the right end of the same line, whatever belongs to it. */
+    public static Card card(String title, JComponent beside, Object... parts) {
+        Card c = card(12); c.add(row(10, heading(title), fill(), beside)); add(c, true, parts); return c;
+    }
+    /** A card without padding for a table or list, which scrolls inside it. */
+    public static Card sheet(JComponent body) { Card c = new Card(new BorderLayout()); c.add(body); return c; }
+    public static Card sheet(JComponent head, JComponent body) { Card c = new Card(new BorderLayout()); c.add(pad(row(10, grow(head)), 14, 18, 12, 18), BorderLayout.NORTH); c.add(body); return c; }
+    public static JComponent line() { JComponent c = new JComponent() { @Override protected void paintComponent(Graphics g) { g.setColor(Theme.LINE); g.fillRect(0, 0, getWidth(), getHeight()); } }; c.setPreferredSize(new Dimension(1, 1)); return c; }
+    public static JScrollPane scroll(JComponent body) {
+        JScrollPane s = new JScrollPane(body); s.setBorder(BorderFactory.createEmptyBorder()); s.setOpaque(false); s.getViewport().setOpaque(false);
+        s.getVerticalScrollBar().setUnitIncrement(24); s.getHorizontalScrollBar().setUnitIncrement(24); return s;
+    }
+    /** A column that scrolls vertically and always has the width of its place. */
+    public static JScrollPane scrollColumn(JComponent body) { JPanel p = new Column(); p.add(body); JScrollPane s = scroll(p); s.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER); return s; }
+    private static final class Column extends JPanel implements Scrollable {
+        Column() { super(new BorderLayout()); setOpaque(false); }
+        public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }
+        public int getScrollableUnitIncrement(Rectangle r, int o, int d) { return 24; }
+        public int getScrollableBlockIncrement(Rectangle r, int o, int d) { return r.height - 40; }
+        public boolean getScrollableTracksViewportWidth() { return true; }
+        public boolean getScrollableTracksViewportHeight() { return getParent() instanceof JViewport && getParent().getHeight() > getPreferredSize().height; }
+    }
+    /** Brasfoot's own scroll pane, without its border and with the scroll bars of the theme. */
+    public static JScrollPane clean(JScrollPane s) {
+        s.setBorder(BorderFactory.createEmptyBorder()); s.setViewportBorder(null); s.setOpaque(false); s.getViewport().setOpaque(false); s.setColumnHeaderView(s.getColumnHeader() == null ? null : s.getColumnHeader().getView());
+        s.getVerticalScrollBar().setUnitIncrement(24); s.setPreferredSize(null); s.setMinimumSize(new Dimension(60, 60)); return s;
+    }
+
+    // ------------------------------------------------------------------ text
+
+    /** Draws text exactly as the labels do. */
+    static void write(JComponent owner, Graphics g, String s, int x, int y) { com.formdev.flatlaf.ui.FlatUIUtils.drawString(owner, g, s, x, y); }
+    private static <T extends JLabel> T text(T l, int size, boolean strong, Color color) { l.setOpaque(false); l.setBorder(null); l.setFont(Theme.font(size, strong)); l.setForeground(color); l.setPreferredSize(null); l.setMaximumSize(null); l.setMinimumSize(null); l.setHorizontalAlignment(SwingConstants.LEADING); l.setIconTextGap(8); return l; }
+    /** Name of a page. */
+    public static JLabel title(String s) { return title(new JLabel(s)); }
+    public static <T extends JLabel> T title(T l) { return text(l, Theme.TITLE, true, Theme.TEXT); }
+    /** Name of a part of a page. */
+    public static JLabel heading(String s) { return heading(new JLabel(s)); }
+    public static <T extends JLabel> T heading(T l) { return text(l, Theme.HEADING, true, Theme.TEXT); }
+    public static JLabel text(String s) { return text(new JLabel(s)); }
+    public static <T extends JLabel> T text(T l) { return text(l, Theme.CONTROL, false, Theme.TEXT); }
+    public static JLabel strong(String s) { return strong(new JLabel(s)); }
+    public static <T extends JLabel> T strong(T l) { return text(l, Theme.CONTROL, true, Theme.TEXT); }
+    public static JLabel muted(String s) { return muted(new JLabel(s)); }
+    public static <T extends JLabel> T muted(T l) { return text(l, Theme.BODY, false, Theme.MUTED); }
+    /** A figure that deserves attention, such as a score or a balance. */
+    public static <T extends JLabel> T number(T l) { return text(l, Theme.NUMBER, true, Theme.TEXT); }
+    public static <T extends JLabel> T size(T l, int size, boolean strong) { l.setFont(Theme.font(size, strong)); return l; }
+    public static <T extends JComponent> T color(T c, Color color) { c.setForeground(color); return c; }
+    public static <T extends JLabel> T center(T l) { l.setHorizontalAlignment(SwingConstants.CENTER); return l; }
+    public static <T extends JLabel> T right(T l) { l.setHorizontalAlignment(SwingConstants.TRAILING); return l; }
+    public static <T extends JLabel> T icon(T l, String icon, int size) { l.setIcon(Icons.of(icon, size)); return l; }
+
+    /** Text that wraps to the width it gets. */
+    public static Paragraph paragraph(String s) { return new Paragraph(s); }
+    /** Shows, wrapped, whatever Brasfoot writes in one of its labels. */
+    public static Paragraph paragraph(JLabel source) {
+        Paragraph p = new Paragraph(plain(source.getText())); p.setVisible(source.isVisible());
+        source.addPropertyChangeListener("text", e -> p.setText(plain((String) e.getNewValue())));
+        source.addComponentListener(new ComponentAdapter() { @Override public void componentShown(ComponentEvent e) { p.setVisible(true); } @Override public void componentHidden(ComponentEvent e) { p.setVisible(false); } });
+        return p;
+    }
+    /** The text without the HTML Brasfoot uses to break lines. */
+    public static String plain(String html) {
+        if (html == null) return "";
+        if (!html.trim().toLowerCase().startsWith("<html")) return html;
+        return html.replaceAll("\\s*\\n\\s*", " ").replaceAll("(?i)<br\\s*/?>|</p>", "\n").replaceAll("<[^>]*>", "").replace("&nbsp;", " ").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replaceAll("[ \\t]+", " ").replaceAll(" ?\\n ?", "\n").trim();
+    }
+    public static final class Paragraph extends JComponent implements Flex.Flowing {
+        private String text; private int hint = 420;
+        Paragraph(String text) { this.text = text == null ? "" : text; setFont(Theme.font(Theme.CONTROL, false)); setForeground(Theme.MUTED); }
+        public String getText() { return text; }
+        public void setText(String s) { text = s == null ? "" : s; getAccessibleContext(); revalidate(); repaint(); }
+        /** The width it asks for when nobody gives one. */
+        public Paragraph hint(int width) { hint = width; return this; }
+        private List<String> lines(int width) {
+            FontMetrics m = getFontMetrics(getFont()); List<String> out = new ArrayList<>();
+            for (String block : text.split("\n", -1)) {
+                StringBuilder line = new StringBuilder();
+                for (String word : block.split(" ")) { if (line.length() > 0 && m.stringWidth(line + " " + word) > width) { out.add(line.toString()); line.setLength(0); } if (line.length() > 0) line.append(' '); line.append(word); }
+                out.add(line.toString());
+            }
+            return out;
+        }
+        private int lineHeight() { return Math.round(getFontMetrics(getFont()).getHeight() * 1.12f); }
+        @Override public int heightFor(int width) { Insets in = getInsets(); return lines(Math.max(40, width - in.left - in.right)).size() * lineHeight() + in.top + in.bottom; }
+        @Override public Dimension getPreferredSize() {
+            if (isPreferredSizeSet()) return super.getPreferredSize();
+            Insets in = getInsets(); FontMetrics m = getFontMetrics(getFont()); int w = 0, limit = getWidth() > 0 ? getWidth() - in.left - in.right : hint;
+            for (String l : lines(limit)) w = Math.max(w, m.stringWidth(l) + 1);
+            return new Dimension(Math.min(w, limit) + in.left + in.right, heightFor(limit + in.left + in.right));
+        }
+        @Override public Dimension getMinimumSize() { return new Dimension(40, lineHeight()); }
+        @Override public void setBounds(int x, int y, int w, int h) { boolean wider = w != getWidth(); super.setBounds(x, y, w, h); if (wider && heightFor(w) != h) SwingUtilities.invokeLater(this::revalidate); }
+        @Override protected void paintComponent(Graphics g) {
+            g.setFont(getFont()); g.setColor(getForeground()); Insets in = getInsets(); FontMetrics m = g.getFontMetrics(); int y = in.top + (lineHeight() - m.getHeight()) / 2 + m.getAscent();
+            for (String l : lines(Math.max(40, getWidth() - in.left - in.right))) { write(this, g, l, in.left, y); y += lineHeight(); }
+        }
+    }
+
+    // ------------------------------------------------------------------ controls
+
+    private static <T extends AbstractButton> T button(T b, String style, String text, String icon) {
+        if (text != null) b.setText(text);
+        b.setOpaque(false); b.setForeground(UIManager.getColor("Button.foreground")); b.setBackground(UIManager.getColor("Button.background")); b.setFont(Theme.font(Theme.CONTROL, true)); b.setContentAreaFilled(true); b.setBorderPainted(true); b.setFocusPainted(true); b.setRolloverEnabled(true);
+        b.setRolloverIcon(null); b.setPressedIcon(null); b.setDisabledIcon(null); b.setSelectedIcon(null); b.setPreferredSize(null); b.setMinimumSize(null); b.setMaximumSize(null); b.setHorizontalTextPosition(SwingConstants.TRAILING); b.setVerticalTextPosition(SwingConstants.CENTER); b.setHorizontalAlignment(SwingConstants.CENTER); b.setIconTextGap(8);
+        b.setMargin(UIManager.getInsets("Button.margin")); b.setFocusable(true); b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        b.setBorder(UIManager.getBorder("Button.border"));
+        b.putClientProperty("JButton.buttonType", "quiet".equals(style) ? "borderless" : null); b.putClientProperty("FlatLaf.styleClass", "quiet".equals(style) ? null : style);
+        b.setIcon(icon == null ? null : Icons.of(icon, 17));
+        return b;
+    }
+    /** The main action of a screen: at most one in sight. */
+    public static <T extends AbstractButton> T primary(T b, String text, String icon) { return button(b, "primary", text, icon); }
+    public static <T extends AbstractButton> T secondary(T b, String text, String icon) { return button(b, null, text, icon); }
+    public static <T extends AbstractButton> T quiet(T b, String text, String icon) { return button(b, "quiet", text, icon); }
+    public static <T extends AbstractButton> T danger(T b, String text, String icon) { return button(b, "danger", text, icon); }
+    /** A button with an icon only. What it does is said in the tooltip. */
+    public static <T extends AbstractButton> T iconButton(T b, String icon, String hint) {
+        button(b, "quiet", "", icon); b.setIcon(Icons.of(icon, 19)); b.setMargin(new Insets(4, 8, 4, 8)); b.setToolTipText(hint); b.getAccessibleContext().setAccessibleName(hint); return width(height(b, 36), 36);
+    }
+    public static JButton button(String text, String icon, Runnable action) { JButton b = secondary(new JButton(), text, icon); b.addActionListener(e -> action.run()); return b; }
+    public static JButton primaryButton(String text, String icon, Runnable action) { JButton b = primary(new JButton(), text, icon); b.addActionListener(e -> action.run()); return b; }
+    /** Gives a native text field, combo box or spinner the look of the theme. */
+    public static <T extends JComponent> T input(T c) {
+        c.setFont(Theme.font(Theme.CONTROL, false)); c.setForeground(Theme.TEXT); c.setBackground(Theme.FIELD); c.setOpaque(c instanceof JComboBox || c instanceof JSpinner); c.setPreferredSize(null); c.setMinimumSize(null); c.setMaximumSize(null);
+        if (c instanceof JTextComponent) { JTextComponent t = (JTextComponent) c; t.setBorder(UIManager.getBorder("TextField.border")); t.setMargin(UIManager.getInsets("TextField.margin")); t.setCaretColor(Theme.ACCENT); t.setSelectionColor(Theme.SELECTED); t.setSelectedTextColor(Theme.TEXT); t.setDisabledTextColor(Theme.FAINT); }
+        if (c instanceof JComboBox) { c.setBorder(UIManager.getBorder("ComboBox.border")); ((JComboBox<?>) c).setMaximumRowCount(14); }
+        if (c instanceof JSpinner) { c.setBorder(UIManager.getBorder("Spinner.border")); JComponent e = ((JSpinner) c).getEditor(); if (e instanceof JSpinner.DefaultEditor) { JTextField f = ((JSpinner.DefaultEditor) e).getTextField(); f.setForeground(Theme.TEXT); f.setBackground(Theme.FIELD); f.setFont(Theme.font(Theme.CONTROL, false)); f.setCaretColor(Theme.ACCENT); f.setHorizontalAlignment(SwingConstants.LEADING); } }
+        return height(c, 36);
+    }
+    public static <T extends JTextComponent> T placeholder(T c, String text) { c.putClientProperty("JTextField.placeholderText", text); return c; }
+    /** An input with its name above. */
+    public static JPanel labeled(String name, JComponent input) { return col(6, muted(name), input); }
+    /** The same, with the current value at the end of the line of the name. */
+    public static JPanel labeled(String name, JComponent value, JComponent input) { return col(6, row(8, muted(name), fill(), value), input); }
+    /** Brasfoot's slider with two ends. */
+    public static components.aa range(components.aa slider) { slider.setUI(new Range(slider)); slider.setBorder(null); slider.setPreferredSize(null); slider.setMinimumSize(null); return height(slider, 22); }
+    public static <T extends JToggleButton> T option(T b, String text) {
+        if (text != null) b.setText(text);
+        b.setOpaque(false); b.setForeground(Theme.TEXT); b.setBackground(null); b.setFont(Theme.font(Theme.CONTROL, false)); b.setIcon(null); b.setSelectedIcon(null); b.setPreferredSize(null); b.setMinimumSize(null); b.setMaximumSize(null); b.setFocusPainted(true); b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)); b.setMargin(new Insets(5, 2, 5, 2)); return b;
+    }
+
+    /** Choices side by side, one of them active. */
+    public static final class Tabs extends JPanel {
+        private final List<JToggleButton> buttons = new ArrayList<>();
+        private final ButtonGroup group = new ButtonGroup();
+        private final boolean underline;
+        Tabs(boolean underline) { super(new Flex(false, underline ? 26 : 2)); this.underline = underline; setOpaque(false); }
+        public JToggleButton add(String text, String icon, boolean selected, Runnable action) {
+            JToggleButton b = new JToggleButton(text) {
+                @Override protected void paintComponent(Graphics g) {
+                    Graphics2D a = Icons.smooth(g); boolean over = getModel().isRollover() && isEnabled();
+                    if (!underline) { a.setColor(isSelected() ? Theme.SELECTED : over ? Theme.RAISED_HOVER : Theme.RAISED); a.fill(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), 10, 10)); }
+                    else if (isSelected() || over) { a.setColor(isSelected() ? Theme.ACCENT : Theme.LINE); a.fill(new RoundRectangle2D.Double(0, getHeight() - 3, getWidth(), 3, 3, 3)); }
+                    if (isFocusOwner()) { a.setColor(Theme.ACCENT); a.draw(underline ? new RoundRectangle2D.Double(0, 6, getWidth() - 1, getHeight() - 14, 6, 6) : new RoundRectangle2D.Double(1, 1, getWidth() - 3, getHeight() - 3, 10, 10)); }
+                    a.setFont(getFont()); FontMetrics m = a.getFontMetrics(); Icon i = getIcon(); int w = m.stringWidth(getText()) + (i == null ? 0 : i.getIconWidth() + 7), x = (getWidth() - w) / 2;
+                    if (i != null) { i.paintIcon(this, a, x, (getHeight() - i.getIconHeight()) / 2); x += i.getIconWidth() + 7; }
+                    a.dispose(); g.setFont(getFont()); g.setColor(getForeground()); write(this, g, getText(), x, (getHeight() - m.getHeight()) / 2 + m.getAscent());
+                }
+                @Override public Color getForeground() { return !isEnabled() ? Theme.FAINT : isSelected() ? Theme.TEXT : Theme.MUTED; }
+                @Override public Dimension getPreferredSize() { Icon i = getIcon(); return new Dimension(getFontMetrics(getFont()).stringWidth(getText()) + (i == null ? 0 : i.getIconWidth() + 7) + (underline ? 0 : 26), underline ? 40 : 34); }
+            };
+            b.setFont(Theme.font(Theme.CONTROL, true)); b.setOpaque(false); b.setContentAreaFilled(false); b.setBorder(null); b.setRolloverEnabled(true); b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            if (icon != null) b.setIcon(Icons.of(icon, 16));
+            group.add(b); b.setSelected(selected); b.addActionListener(e -> action.run()); buttons.add(b); add(b);
+            return b;
+        }
+        public void select(int index) { if (index >= 0 && index < buttons.size()) buttons.get(index).setSelected(true); else group.clearSelection(); repaint(); }
+        public int selected() { for (int i = 0; i < buttons.size(); i++) if (buttons.get(i).isSelected()) return i; return -1; }
+    }
+    /** The sections of a page. */
+    public static Tabs tabs() { return new Tabs(true); }
+    /** A small choice inside a page. */
+    public static Tabs choices() { return new Tabs(false); }
+    public static Tabs choices(int selected, Consumer<Integer> change, String... names) { Tabs t = choices(); for (int i = 0; i < names.length; i++) { int n = i; t.add(names[i], null, i == selected, () -> change.accept(n)); } return t; }
+
+    // ------------------------------------------------------------------ data
+
+    /** Brasfoot's table inside its own scroll pane, ready to fill a sheet. Columns are placed with {@link Tables#layout}. */
+    public static JComponent table(JScrollPane holder, JTable table) {
+        clean(holder); table.setFillsViewportHeight(true); table.setShowGrid(false); table.setIntercellSpacing(new Dimension(0, 0));
+        JPanel p = new JPanel(new BorderLayout()) { @Override public void doLayout() { Tables.fit(table, getWidth()); super.doLayout(); } };
+        p.setOpaque(false); p.add(holder); return p;
+    }
+    /** The same for a table of the mod. */
+    public static JComponent table(JTable table) { return table(new JScrollPane(table), table); }
+    /** What a list shows when there is nothing in it. */
+    public static JPanel empty(String icon, String title, String hint) {
+        JLabel i = center(new JLabel(Icons.of(icon, 36, Theme.FAINT))); Paragraph p = paragraph(hint).hint(380); JPanel text = panel(new FlowLayout(FlowLayout.CENTER, 0, 0)); text.add(p);
+        JPanel in = col(8, i, 2, center(heading(title)), hint == null || hint.isEmpty() ? null : text), out = panel(new GridBagLayout()); out.add(in); return out;
+    }
+    /** Shows one of two components, depending on whether the table has rows. */
+    public static JComponent orEmpty(JTable table, JComponent full, JPanel empty) {
+        CardLayout cards = new CardLayout(); JPanel p = panel(cards); p.add(full, "full"); p.add(empty, "empty");
+        Runnable update = () -> cards.show(p, table.getRowCount() == 0 ? "empty" : "full");
+        javax.swing.event.TableModelListener rows = e -> SwingUtilities.invokeLater(update);
+        table.getModel().addTableModelListener(rows); table.addPropertyChangeListener("model", e -> { table.getModel().addTableModelListener(rows); update.run(); });
+        javax.swing.event.RowSorterListener filter = e -> update.run();
+        if (table.getRowSorter() != null) table.getRowSorter().addRowSorterListener(filter);
+        table.addPropertyChangeListener("rowSorter", e -> { if (table.getRowSorter() != null) table.getRowSorter().addRowSorterListener(filter); update.run(); });
+        update.run(); return p;
+    }
+    /** A short label over a tint of its color. */
+    public static JLabel chip(String text, Color color) {
+        JLabel l = new JLabel(text) { @Override protected void paintComponent(Graphics g) { Graphics2D a = Icons.smooth(g); Color c = getForeground(); a.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), 34)); a.fill(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), getHeight(), getHeight())); a.dispose(); super.paintComponent(g); } };
+        l.setFont(Theme.font(Theme.CAPTION, true)); l.setForeground(color); l.setBorder(BorderFactory.createEmptyBorder(3, 10, 4, 10)); return l;
+    }
+    /** The name of a value above the value itself. */
+    public static JPanel stat(String name, JComponent value) { return col(3, size(muted(name), Theme.CAPTION, false), value); }
+    /** A line "name ........ value". */
+    public static JPanel pair(String name, JComponent value) { return row(12, muted(name), fill(), value); }
+
+    /** Brasfoot's progress bar as a thin bar followed by its number. */
+    public static <T extends JProgressBar> T meter(T bar) { bar.setBorder(null); bar.setBorderPainted(false); bar.setStringPainted(false); bar.setOpaque(false); bar.setForeground(Theme.ACCENT); bar.setBackground(Theme.LINE); bar.setPreferredSize(new Dimension(120, 8)); return height(bar, 8); }
+    public static Color level(int percent) { return percent >= 75 ? Theme.ACCENT : percent >= 45 ? Theme.WARNING : Theme.DANGER; }
+    static void meter(JComponent owner, Graphics g, JProgressBar bar, int x, int y, int w, int h) {
+        int percent = bar.getMaximum() > bar.getMinimum() ? Math.round(100f * (bar.getValue() - bar.getMinimum()) / (bar.getMaximum() - bar.getMinimum())) : 0;
+        Graphics2D a = Icons.smooth(g); a.setFont(Theme.font(Theme.BODY, false)); FontMetrics m = a.getFontMetrics(); int number = m.stringWidth("100") + 8, track = Math.max(0, w - number); String s = Integer.toString(bar.getValue());
+        if (track > 18) { a.setColor(Theme.LINE); a.fill(new RoundRectangle2D.Double(x, y + (h - 6) / 2d, track, 6, 6, 6)); a.setColor(level(percent)); a.fill(new RoundRectangle2D.Double(x, y + (h - 6) / 2d, Math.max(percent > 0 ? 6 : 0, track * percent / 100d), 6, 6, 6)); }
+        g.setFont(a.getFont()); g.setColor(Theme.TEXT); write(owner, g, s, x + w - m.stringWidth(s), y + (h - m.getHeight()) / 2 + m.getAscent()); a.dispose();
+    }
+
+    // ------------------------------------------------------------------ pictures
+
+    private static final Map<String, BufferedImage> PICTURES = new HashMap<>();
+    public static BufferedImage picture(String name) {
+        synchronized (PICTURES) { if (!PICTURES.containsKey(name)) try { PICTURES.put(name, ImageIO.read(Ui.class.getResource("img/" + name + ".jpg"))); } catch (Exception missing) { PICTURES.put(name, null); } return PICTURES.get(name); }
+    }
+    /** A panel with a picture behind its content, cropped to cover it and darkened where the text goes: "left", "bottom", "all" or "none". */
+    public static JPanel stage(String picture, String shade, LayoutManager layout) {
+        JPanel p = new JPanel(layout) {
+            private BufferedImage ready; private String shown;
+            @Override protected void paintComponent(Graphics g) {
+                if (getWidth() <= 0 || getHeight() <= 0) return;
+                if (ready == null || ready.getWidth() != getWidth() || ready.getHeight() != getHeight() || !picture.equals(shown)) { ready = cover(picture(picture), getWidth(), getHeight(), shade); shown = picture; }
+                g.drawImage(ready, 0, 0, null);
+            }
+        };
+        p.setBackground(Theme.BG); return p;
+    }
+    static BufferedImage cover(BufferedImage image, int w, int h, String shade) {
+        BufferedImage out = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice().getDefaultConfiguration().createCompatibleImage(w, h);
+        Graphics2D a = out.createGraphics(); a.setColor(Theme.BG); a.fillRect(0, 0, w, h);
+        if (image != null) {
+            double s = Math.max(w / (double) image.getWidth(), h / (double) image.getHeight()); int iw = (int) Math.ceil(image.getWidth() * s), ih = (int) Math.ceil(image.getHeight() * s);
+            a.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC); a.drawImage(image, (w - iw) / 2, (h - ih) / 2, iw, ih, null);
+            Color solid = new Color(0x14, 0x19, 0x1b, 235), clear = new Color(0x14, 0x19, 0x1b, 0);
+            if ("left".equals(shade)) { a.setPaint(new LinearGradientPaint(0, 0, w * .75f, 0, new float[] { 0, .45f, 1 }, new Color[] { solid, new Color(0x14, 0x19, 0x1b, 170), clear })); a.fillRect(0, 0, w, h); }
+            else if ("bottom".equals(shade)) { a.setPaint(new GradientPaint(0, h * .35f, clear, 0, h, solid)); a.fillRect(0, 0, w, h); }
+            else if ("all".equals(shade)) { a.setColor(new Color(0x14, 0x19, 0x1b, 190)); a.fillRect(0, 0, w, h); }
+        }
+        a.dispose(); return out;
+    }
+    /** A picture of the game redrawn to fit a square, sharp at any scale of the screen. See also {@link Game#crest}. */
+    public static Icon fit(Icon icon, int size) {
+        if (icon == null || icon.getIconWidth() <= 0 || icon instanceof Fitted && ((Fitted) icon).size == size) return icon;
+        return new Fitted(icon instanceof Fitted ? ((Fitted) icon).source : icon, size);
+    }
+    private static final class Fitted implements Icon {
+        final Icon source; final int size; private BufferedImage ready;
+        Fitted(Icon source, int size) { this.source = source; this.size = size; }
+        public int getIconWidth() { return size; } public int getIconHeight() { return size; }
+        public void paintIcon(Component c, Graphics g, int x, int y) {
+            int real = Math.max(1, (int) Math.round(size * ((Graphics2D) g).getTransform().getScaleX()));
+            if (ready == null || ready.getWidth() != real) ready = shrink(c, real);
+            g.drawImage(ready, x, y, size, size, null);
+        }
+        /** Halves the picture as many times as needed: a single big reduction would skip pixels. */
+        private BufferedImage shrink(Component c, int real) {
+            int w = source.getIconWidth(), h = source.getIconHeight(); BufferedImage from = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB); Graphics2D first = from.createGraphics(); source.paintIcon(c, first, 0, 0); first.dispose();
+            double scale = real / (double) Math.max(w, h); int toW = Math.max(1, (int) Math.round(w * scale)), toH = Math.max(1, (int) Math.round(h * scale));
+            while (w / 2 >= toW && h / 2 >= toH) { w /= 2; h /= 2; from = draw(from, w, h, w, h, RenderingHints.VALUE_INTERPOLATION_BILINEAR); }
+            return draw(from, toW, toH, real, real, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        }
+        private static BufferedImage draw(BufferedImage from, int w, int h, int canvasW, int canvasH, Object way) {
+            BufferedImage to = new BufferedImage(canvasW, canvasH, BufferedImage.TYPE_INT_ARGB); Graphics2D a = to.createGraphics(); a.setRenderingHint(RenderingHints.KEY_INTERPOLATION, way); a.drawImage(from, (canvasW - w) / 2, (canvasH - h) / 2, w, h, null); a.dispose(); return to;
+        }
+    }
+
+    // ------------------------------------------------------------------ native panels
+
+    /** A field of a native screen, by the name it has in the game. */
+    @SuppressWarnings("unchecked") public static <T> T field(Object target, String name) {
+        for (Class<?> c = target.getClass(); c != null; c = c.getSuperclass()) try { Field f = c.getDeclaredField(name); f.setAccessible(true); return (T) f.get(target); } catch (NoSuchFieldException next) { /* Declared further up. */ } catch (IllegalAccessException e) { throw new IllegalStateException(e); }
+        throw new IllegalStateException(target.getClass().getName() + "." + name + " não existe");
+    }
+    /** Calls a method of a native screen, private or not. */
+    public static Object call(Object target, String name, Object... values) {
+        for (Class<?> c = target.getClass(); c != null; c = c.getSuperclass()) for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
+            if (!m.getName().equals(name) || m.getParameterCount() != values.length || !accepts(m.getParameterTypes(), values)) continue;
+            try { m.setAccessible(true); return m.invoke(target, values); } catch (java.lang.reflect.InvocationTargetException e) { if (e.getCause() instanceof RuntimeException) throw (RuntimeException) e.getCause(); throw new IllegalStateException(e.getCause()); } catch (IllegalAccessException e) { throw new IllegalStateException(e); }
+        }
+        throw new IllegalStateException(target.getClass().getName() + "." + name + "() não existe");
+    }
+    private static boolean accepts(Class<?>[] types, Object[] values) {
+        for (int i = 0; i < types.length; i++) { Class<?> t = types[i]; if (t == int.class) t = Integer.class; else if (t == boolean.class) t = Boolean.class; else if (t == long.class) t = Long.class; else if (t == double.class) t = Double.class; if (values[i] != null && !t.isInstance(values[i])) return false; }
+        return true;
+    }
+    /** Clicks a native label or button as the mouse would. */
+    public static void click(Component c) {
+        if (c instanceof AbstractButton) { ((AbstractButton) c).doClick(0); return; }
+        for (int id : new int[] { MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED, MouseEvent.MOUSE_CLICKED }) { MouseEvent e = new MouseEvent(c, id, System.currentTimeMillis(), 0, 2, 2, 1, false, MouseEvent.BUTTON1); for (MouseListener l : c.getMouseListeners()) if (id == MouseEvent.MOUSE_PRESSED) l.mousePressed(e); else if (id == MouseEvent.MOUSE_RELEASED) l.mouseReleased(e); else l.mouseClicked(e); }
+    }
+    /** Repeats, in another label, whatever Brasfoot writes or shows in one of its own. */
+    public static void mirror(JLabel source, JLabel copy) {
+        copy.setText(source.getText()); copy.setIcon(source.getIcon());
+        source.addPropertyChangeListener(e -> { if ("text".equals(e.getPropertyName())) copy.setText(source.getText()); else if ("icon".equals(e.getPropertyName())) copy.setIcon(source.getIcon()); });
+    }
+}

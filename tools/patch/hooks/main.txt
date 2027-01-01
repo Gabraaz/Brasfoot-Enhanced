@@ -1,0 +1,3 @@
+# The career screen, before it reaches the window.
+a/eg <init>(Ljavax/swing/JFrame;)V end MainDashboard.install
+a/eg qA()V end MainDashboard.refreshRoster

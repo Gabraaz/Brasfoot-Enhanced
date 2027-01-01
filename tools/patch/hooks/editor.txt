@@ -1,0 +1,2 @@
+# The window of the editor, before it reaches the monitor.
+d/n <init>()V end Screens.prepareFrame

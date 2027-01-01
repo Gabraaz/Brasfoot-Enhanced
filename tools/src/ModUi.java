@@ -78,7 +78,7 @@ public final class ModUi {
             if(w instanceof JDialog||w instanceof JFrame)w.setBackground(BG);
             if(content.getComponentCount()==0)return;
             styleNative(content);
-            if(content.getComponent(0) instanceof JComponent)GameSpeed.beforeShow(w,(JComponent)content.getComponent(0));
+            
             Object fit=root.getClientProperty(FIT);
             if(fit instanceof Dimension&&w instanceof JDialog){root.putClientProperty(FIT,null);fitDialog((JDialog)w,((Dimension)fit).width,((Dimension)fit).height);}
         }catch(Throwable error){error.printStackTrace();/* Styling must never stop the game from opening a window. */}

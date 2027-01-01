@@ -42,319 +42,37 @@ import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
-/**
- * Entry point used by the sponsorship mod. Brasfoot calls {@link #prepareMainScreen}
- * whenever it builds the career screen, so the mod interface is in place before the
- * first frame. The watcher only settles seasons and covers unexpected screens.
- */
+/** Entry point of the executable and the sponsorship of the club. */
 public final class SponsorshipLauncher {
-    private static final String BUTTON_MARKER = "brasfoot.sponsorship.button";
-    private static final String RESOLUTION_MARKER = "brasfoot.monitor.fitted";
     private static final File UI_LOG = new File(new File(System.getProperty("user.dir"), "mods"),
         "patrocinio-ui.log");
-    private static final String[] MENU_LABELS = {
-        "Agenda", "Seleção", "Tabelas", "Estádio", "Juniores", "Times",
-        "Procura", "Técnicos", "História", "Opções"
-    };
 
     private SponsorshipLauncher() {
     }
 
-    public static void main(final String[] args) {
-        // Start observing before Brasfoot builds its first window. This is
-        // essential in distributions whose main method does not return.
-        ModUi.install();
-        log("Launcher de patrocínio iniciado.");
-        Thread watcher = new Thread(new Runnable() {
-            public void run() {
-                long startedAt = System.currentTimeMillis();
-                for (;;) {
-                    SwingUtilities.invokeLater(new Runnable() {
-                        public void run() {
-                            installInOpenFrames();
-                        }
-                    });
-                    sleep(System.currentTimeMillis() - startedAt < 15000L ? 75L : 900L);
-                }
-            }
-        }, "sponsorship-toolbar-watcher");
-        watcher.setDaemon(true);
-        watcher.start();
-        startGame(args);
-    }
-
-    private static void startGame(String[] args) {
+    public static void main(String[] args) {
+        // Before Brasfoot builds its first window.
+        Theme.install();
         try {
-            Class<?> game = Class.forName("best.h2");
-            game.getMethod("main", String[].class).invoke(null, new Object[] { args });
+            Class.forName("best.h2").getMethod("main", String[].class).invoke(null, new Object[] { args });
         } catch (Exception error) {
             throw new IllegalStateException("Não foi possível iniciar o Brasfoot.", error);
         }
     }
 
-    private static void installInOpenFrames() {
-        for (Frame frame : Frame.getFrames()) {
-            if (!(frame instanceof JFrame) || !frame.isDisplayable() || !frame.isVisible()) {
-                continue;
-            }
-            try {
-                if ("a.gq".equals(frame.getClass().getName())) {
-                    centerLauncher((JFrame) frame);
-                }
-                Component mainScreen = findMainScreen((Container) frame);
-                if (mainScreen != null && composeMainScreen((JFrame) frame, mainScreen)) {
-                    continue;
-                }
+    /** Opened by the navigation bar. */
+    static void openSponsorship() {
+        SponsorshipDialog.open(Shell.host());
+    }
 
-                List<JToolBar> toolbars = new ArrayList<JToolBar>();
-                findToolbars((Container) frame, toolbars);
-                boolean installed = false;
-                for (JToolBar toolbar : toolbars) {
-                    if (isMainToolbar(toolbar) && !hasSponsorshipButton(toolbar)) {
-                        installButton(frame, toolbar, null);
-                        installed = true;
-                    }
-                }
-                if (!installed) {
-                    JToolBar largest = largestToolbar(toolbars);
-                    if (largest != null && largest.getComponentCount() >= 10
-                            && !hasSponsorshipButton(largest)) {
-                        installButton(frame, largest, null);
-                    }
-                }
-            } catch (Throwable error) {
-                log("Falha ao examinar frame " + frame.getClass().getName() + ": " + error);
-            }
-        }
+    /** Called for every new career screen: a new season pays the running contract. */
+    static void settle() {
         Club club = Club.current();
         if (club != null) {
             Store.settleNewSeasons(club);
         }
     }
 
-    /**
-     * Hooked by PatchTransfers at the end of the a.eg constructor. Brasfoot builds a new
-     * career screen after every match or event; composing it here, before it reaches the
-     * window, is what keeps the native layout from ever being painted.
-     */
-    public static void prepareMainScreen(Object screen) {
-        try {
-            Field owner = screen.getClass().getDeclaredField("Br");
-            owner.setAccessible(true);
-            composeMainScreen((JFrame) owner.get(screen), (Component) screen);
-        } catch (Throwable error) {
-            log("Falha ao preparar a tela principal: " + error);
-        }
-    }
-
-    private static boolean composeMainScreen(JFrame frame, Component mainScreen) {
-        JToolBar toolbar = toolbarField(mainScreen, "ve");
-        if (toolbar == null) {
-            return false;
-        }
-        if (frame != null) {
-            fitFrameToMonitor(frame);
-        }
-        if (!hasSponsorshipButton(toolbar)) {
-            installButton(frame, toolbar, mainScreen);
-        }
-        MainDashboard.install(mainScreen);
-        return true;
-    }
-
-    private static Component findMainScreen(Container parent) {
-        for (Component component : parent.getComponents()) {
-            if ("a.eg".equals(component.getClass().getName())) {
-                return component;
-            }
-            if (component instanceof Container) {
-                Component found = findMainScreen((Container) component);
-                if (found != null) {
-                    return found;
-                }
-            }
-        }
-        return null;
-    }
-
-    private static JToolBar toolbarField(Component screen, String name) {
-        try {
-            Field field = screen.getClass().getDeclaredField(name);
-            field.setAccessible(true);
-            Object value = field.get(screen);
-            return value instanceof JToolBar ? (JToolBar) value : null;
-        } catch (Exception error) {
-            log("Não foi possível acessar a barra a.eg." + name + ": " + error);
-            return null;
-        }
-    }
-
-    private static void findToolbars(Container parent, List<JToolBar> found) {
-        for (Component component : parent.getComponents()) {
-            if (component instanceof JToolBar) {
-                found.add((JToolBar) component);
-            }
-            if (component instanceof Container) {
-                findToolbars((Container) component, found);
-            }
-        }
-    }
-
-    private static boolean isMainToolbar(JToolBar toolbar) {
-        int matches = 0;
-        for (Component component : toolbar.getComponents()) {
-            String text = buttonText(component);
-            for (String label : MENU_LABELS) {
-                if (label.equals(text)) {
-                    matches++;
-                    break;
-                }
-            }
-        }
-        return matches >= 5;
-    }
-
-    /**
-     * Older/modded releases sometimes replace the menu captions with icons.
-     * In that case the longest toolbar in a.eg is still the top navigation bar;
-     * the status/date toolbar has only a few components.
-     */
-    private static JToolBar largestToolbar(List<JToolBar> toolbars) {
-        JToolBar result = null;
-        for (JToolBar toolbar : toolbars) {
-            if (result == null || toolbar.getComponentCount() > result.getComponentCount()) {
-                result = toolbar;
-            }
-        }
-        return result;
-    }
-
-    private static boolean hasSponsorshipButton(JToolBar toolbar) {
-        for (Component component : toolbar.getComponents()) {
-            if (component instanceof JButton
-                    && BUTTON_MARKER.equals(((JButton) component).getClientProperty(BUTTON_MARKER))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static void installButton(final Frame frame, JToolBar toolbar, Component mainScreen) {
-        JButton button = new JButton("Patrocínio");
-        button.putClientProperty(BUTTON_MARKER, BUTTON_MARKER);
-        button.setFocusable(false);
-        button.setToolTipText("Propostas e contratos de patrocínio");
-        button.setForeground(java.awt.Color.WHITE);
-        button.setBorderPainted(false);
-        button.setContentAreaFilled(false);
-        button.setHorizontalTextPosition(SwingConstants.CENTER);
-        button.setVerticalTextPosition(SwingConstants.BOTTOM);
-        button.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent event) {
-                SponsorshipDialog.open(frame);
-            }
-        });
-
-        int position = toolbar.getComponentCount();
-        if (mainScreen != null) {
-            try {
-                Field historyField = mainScreen.getClass().getDeclaredField("HZ");
-                historyField.setAccessible(true);
-                Component history = (Component) historyField.get(mainScreen);
-                int historyIndex = toolbar.getComponentIndex(history);
-                if (historyIndex >= 0) {
-                    position = historyIndex + 1;
-                    button.setFont(history.getFont());
-                    button.setForeground(history.getForeground());
-                }
-            } catch (Exception error) {
-                log("Não foi possível posicionar após História: " + error);
-            }
-        }
-        for (int index = 0; index < toolbar.getComponentCount(); index++) {
-            if ("História".equals(buttonText(toolbar.getComponent(index)))) {
-                position = index + 1;
-                break;
-            }
-        }
-        toolbar.add(button, position);
-        ModUi.styleToolbar(toolbar);
-        toolbar.revalidate();
-        toolbar.repaint();
-        log("Botão Patrocínio inserido em " + toolbar.getClass().getName()
-            + ", posição " + position + ", componentes " + toolbar.getComponentCount() + ".");
-    }
-
-    private static void fitFrameToMonitor(JFrame frame) {
-        if (Boolean.TRUE.equals(frame.getRootPane().getClientProperty(RESOLUTION_MARKER))) {
-            return;
-        }
-        Rectangle usable = ModUi.usable(frame);
-        frame.getContentPane().setBackground(ModUi.BG);
-        frame.setMaximizedBounds(usable);
-        // Brasfoot already opens this frame maximized; resizing it again would only cause a visible jump.
-        if (!usable.equals(frame.getBounds())) {
-            frame.setBounds(usable);
-        }
-        if ((frame.getExtendedState() & Frame.MAXIMIZED_BOTH) != Frame.MAXIMIZED_BOTH) {
-            frame.setExtendedState(frame.getExtendedState() | Frame.MAXIMIZED_BOTH);
-        }
-        frame.getRootPane().putClientProperty(RESOLUTION_MARKER, Boolean.TRUE);
-        log("Janela ajustada ao monitor: " + usable.width + "x" + usable.height
-            + " em " + usable.x + "," + usable.y + ".");
-    }
-
-    private static void centerLauncher(JFrame frame) {
-        GraphicsConfiguration configuration = frame.getGraphicsConfiguration();
-        if (configuration == null) {
-            return;
-        }
-        if (Boolean.TRUE.equals(frame.getRootPane().getClientProperty(RESOLUTION_MARKER))) {
-            return;
-        }
-        Rectangle monitor = configuration.getBounds();
-        Insets insets = Toolkit.getDefaultToolkit().getScreenInsets(configuration);
-        Rectangle usable = new Rectangle(
-            monitor.x + insets.left,
-            monitor.y + insets.top,
-            monitor.width - insets.left - insets.right,
-            monitor.height - insets.top - insets.bottom);
-
-        ModUi.installLauncher(frame);
-        int width = frame.getWidth() > 0 ? frame.getWidth() : 532;
-        int height = frame.getHeight() > 0 ? frame.getHeight() : 300;
-        int x = usable.x + Math.max(0, (usable.width - width) / 2);
-        int y = usable.y + Math.max(0, (usable.height - height) / 2);
-
-        frame.setExtendedState(Frame.NORMAL);
-        frame.setLocation(x, y);
-        frame.setBackground(ModUi.BG);
-        frame.getContentPane().setBackground(ModUi.BG);
-        frame.getRootPane().setBackground(ModUi.BG);
-
-        frame.getRootPane().putClientProperty(RESOLUTION_MARKER, Boolean.TRUE);
-        log("Launcher centralizado: " + width + "x" + height + " em " + x + "," + y + ".");
-    }
-
-    private static String buttonText(Component component) {
-        if (component instanceof JButton) {
-            return ((JButton) component).getText();
-        }
-        if (component instanceof JMenuItem) {
-            return ((JMenuItem) component).getText();
-        }
-        return null;
-    }
-
-    private static void sleep(long millis) {
-        try {
-            Thread.sleep(millis);
-        } catch (InterruptedException ignored) {
-            Thread.currentThread().interrupt();
-        }
-    }
-
-    /** All presentation stays here; contract persistence is delegated to SponsorshipState. */
     private static final class SponsorshipDialog extends JDialog {
         private final Club club;
         private final JLabel balance = ModUi.label("", 24, ModUi.TEXT);

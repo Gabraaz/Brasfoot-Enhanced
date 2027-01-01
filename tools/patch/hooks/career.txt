@@ -1,0 +1,2 @@
+# The opening screen, before it reaches the monitor.
+a/gq <init>()V end Screens.prepareFrame
