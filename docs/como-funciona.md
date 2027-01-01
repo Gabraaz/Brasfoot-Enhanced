@@ -73,23 +73,51 @@ Testes: rejeição/contraproposta/aceite, influência de salário e reputação,
 
 O contrato usa `save:<nome do save>#club:<id>` em `mods/patrocinios.properties`. O texto da partida/rodada deixa de compor a identidade, e uma carreira nova não herda o contrato de outra. Nenhum campo é adicionado às classes serializadas do jogo, preservando saves antigos.
 
-## Visual
+## Interface
 
-`ModUi.java` concentra cores, tipografia, espaçamento, cards, botões, inputs, foco, estados desabilitados, ícones vetoriais e adaptação das janelas Swing. O launcher, a barra principal, patrocínios e todas as etapas da negociação usam o mesmo padrão visual escuro com destaque verde. As telas nativas abertas depois do launcher recebem uma camada conservadora de contraste e tipografia sem alterar seus layouts, listeners ou modelos.
+O jogo inteiro usa uma janela só e um visual só. O Brasfoot continua criando as próprias telas, com os campos, tabelas e botões dele. Antes de aparecer, cada uma é remontada com um desenho novo. Como os componentes são os mesmos, com os mesmos dados e as mesmas ações, as regras do jogo não mudam.
 
-Na tabela do elenco (`b.Q`), toda célula traz o jogador inteiro (`best.F`), e não o valor da coluna. Quem desenha a célula escolhe o dado: a coluna Energia usa `fp()`, de 0 a 100.
+O caminho de uma tela:
 
-## Primeiro quadro
+1. O jogo cria o painel (por exemplo `a.L`, o calendário), coloca num `JDialog` e chama `setVisible(true)`.
+2. Essa chamada foi trocada pela montagem: vai para `Shell.setVisible`, e o `JDialog` nunca aparece.
+3. `Screens` procura quem redesenha aquela classe e entrega o painel a esse método, junto com uma `View` vazia.
+4. O método pega os componentes do painel (`Ui.field(tela, "campo")`), dá a cada um o seu papel (título, botão principal, tabela) e monta o novo desenho.
+5. A `View` entra na janela principal, e quem chamou continua esperando ela fechar, como antes.
 
-A tela nativa não pode aparecer nem por um instante antes da nova. Por isso o visual entra antes do primeiro desenho, nunca por `invokeLater` nem pelo observador periódico (que ficou só como rede de segurança):
+| Arquivo | Papel |
+| --- | --- |
+| `Theme` | Cores, letras e tamanhos. Os pedidos de cor do jogo passam por aqui e viram a cor equivalente do tema, sempre legível. Usa a biblioteca FlatLaf |
+| `Shell` | A janela única: abre, fecha e empilha as telas, e mostra perguntas e avisos |
+| `View` | Uma tela: página, cartão no meio ou janela inteira. Cuida do cabeçalho, do X, do Esc e do Enter |
+| `Nav` | Barra do alto, abas de cada seção e teclas de atalho |
+| `Screens` | A lista de quem redesenha cada tela |
+| `Ui` e `Flex` | As peças (cartão, botão, campo, abas, estado vazio) e o sistema de linhas e colunas |
+| `Tables` | O desenho de todas as tabelas: colunas, títulos, largura, cabeçalho |
+| `Game` | Escudo, bandeira, valores, e como jogadores, clubes e confrontos são apresentados |
+| `Icons`, `Range`, `ColorPicker` | Ícones em linha, controle de duas pontas e seletor de cor |
+| `MainDashboard` e os arquivos `*Screens` | As telas, por assunto |
 
-- `a.eg` (tela principal, recriada a cada partida ou evento): gancho no fim do construtor chama `SponsorshipLauncher.prepareMainScreen`.
-- `a.eg.qA()` (monta o elenco) e `a.eg.qu()` (cores do clube) repõem o estilo nativo na tela já aberta: `MainDashboard.refreshRoster` e `refreshColors` corrigem na mesma chamada.
-- `a.gq` (menu inicial): gancho no fim do construtor. Antes disso o jogo ainda não decidiu se mostra "Registrar jogo".
-- `best.n.cW()` (abre o editor `d.n`): gancho no fim, porque o jogo ainda muda a tabela depois do `setVisible`.
-- Diálogos: `ModUi.install` estiliza no evento de hierarquia, com a janela ainda fora da tela. O tamanho da negociação vai por `ModUi.fitBeforeShow`.
+Para redesenhar uma tela, registre a classe do painel no `register()` do arquivo do assunto: `Screens.add("a.L", AgendaScreens::calendar)`. Uma tela sem registro, ou que falhe ao ser montada, abre com o painel original dentro de um cartão do tema, e o motivo fica em `mods/interface-erros.log`.
 
-`FirstFrameTest.java` verifica essas regras com as telas reais do jogo.
+Cuidados que valem para todas:
+
+- O jogo ainda muda os componentes depois que a tela abre. Use o próprio componente, ou uma cópia que o acompanhe (`Ui.mirror`).
+- Fechar passa sempre pelo botão ou método original, porque às vezes ele salva alguma coisa.
+- Os desenhos de célula do jogo recebem o número original da coluna, mesmo com colunas escondidas ou trocadas de lugar.
+- Na tabela do elenco (`b.Q`), toda célula traz o jogador inteiro (`best.F`), e não o valor da coluna. Quem desenha a célula escolhe o dado: a coluna Energia usa `fp()`, de 0 a 100.
+
+Os ícones são do projeto Lucide, guardados em `tools/resources/icons.txt` como linhas. As fotos de `tools/resources/img` foram geradas por IA (Gemini) para o mod. As licenças ficam em `tools/resources/licencas`.
+
+## Ligações com o jogo
+
+`PatchTransfers` faz três tipos de troca nas classes do jogo:
+
+- `ScreenRules`: todo pedido de cor, letra, borda, ícone ou janela passa pelo mod (`setBackground` vira `Theme.setBackground`, e assim por diante). A montagem para se o número de trocas mudar, sinal de que o jogo ou uma regra mudou.
+- `Hooks`: chama um método do mod no começo ou no fim de um método do jogo. A lista está em `tools/patch/hooks`, uma por linha: `a/eg qA()V end MainDashboard.refreshRoster`.
+- As trocas de tela sem espera e as correções do começo de carreira, explicadas abaixo.
+
+A tela antiga não pode aparecer nem por um instante. Por isso tudo é montado antes do primeiro desenho, nunca depois com um temporizador.
 
 ## Trocas de tela sem espera
 
