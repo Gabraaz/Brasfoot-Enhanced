@@ -1,0 +1,11 @@
+# Nasce jogando: saves, contratos, negociações e registros de cada um
+/sav/*
+!/sav/.gitkeep
+/mods/
+
+# Montagem e testes (tools/build.ps1)
+/tools/build/
+
+# Arquivos que o Windows cria sozinho
+desktop.ini
+Thumbs.db

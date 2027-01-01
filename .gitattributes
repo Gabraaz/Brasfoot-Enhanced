@@ -1,0 +1,5 @@
+# Os arquivos do jogo vão byte a byte. Só código e documentação são texto.
+*       -text
+*.java  text
+*.md    text
+*.ps1   text
