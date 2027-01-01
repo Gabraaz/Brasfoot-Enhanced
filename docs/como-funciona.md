@@ -8,7 +8,7 @@ Para quem vai mexer no código. O código-fonte do Brasfoot não está aqui: a m
 | --- | --- |
 | `tools/src` | O mod, que entra no jogo como pacote `mods` |
 | `tools/patch` | `PatchTransfers`, que altera as classes do jogo para chamar o mod |
-| `tools/tests` | Os testes, que usam as classes reais do jogo com dados inventados |
+| `tools/tests` | Os testes, que usam as classes reais do jogo |
 | `tools/legacy` | Correções únicas de setembro de 2026, já aplicadas. Ficam como registro |
 
 ## Montar e testar
@@ -22,6 +22,20 @@ powershell -ExecutionPolicy Bypass -File tools/build.ps1
 O executável novo e as imagens de conferência ficam em `tools/build`. O jogo instalado não é alterado: só troque o `Brasfoot Enhanced.exe` se todos os testes passarem. Montar de novo sobre um executável já montado não duplica nada.
 
 Os nomes abaixo (`a.iA`, `best.F`...) são os do jogo, que vem com o código embaralhado. Foram confirmados por inspeção do bytecode.
+
+## Quando alguma coisa trava
+
+O jogo anota em `erros.log`, na pasta dele, todo erro que não trata. Um botão que não responde quase sempre deixa uma linha ali. Se o arquivo não existe, o jogo não deu erro: alguma condição dele impediu o passo seguinte.
+
+## Começar e abrir carreiras
+
+`CareerStart.java` corrige três botões que não saíam do lugar. Os defeitos já vinham nesta versão do Brasfoot:
+
+- `c.a.c(String, boolean)` ("Carregar"): só abria a carreira se `best.n.db()` fosse nulo, ou seja, se a janela principal nunca tivesse sido criada. Depois de "Novo jogo" e "Voltar ao início" ela existe, escondida, e nada acontecia. A condição saiu, e `mainWindow` só cria a janela quando ela falta.
+- `f.q.ya()` ("Iniciar Jogo"): sem os grupos reais de 2026, a Copa da 1ª temporada era sorteada entre os classificados das eliminatórias, que ainda não existem. `firstWorldCup` completa a lista com as três sedes e as vagas de cada continente, pelo sorteio do próprio jogo (`best.Z.a`).
+- `f.L.a(...)` ("Iniciar" do torneio amistoso): `f.SuperWorldCupCalendarPatch` reserva todo ano os dias do torneio (tipo 15) para o Super Mundial (tipo 1500), que só acontece de quatro em quatro anos. `friendlyCup` devolve os dias vazios ao torneio. No ano do Super Mundial, usa dias livres (tipo 0).
+
+`CareerStartTest.java` passa pelas telas reais do jogo, com os times reais, numa janela que nunca aparece.
 
 ## Transferências
 

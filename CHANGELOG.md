@@ -1,5 +1,12 @@
 # Histórico de mudanças
 
+## 1.2.2 (01/01/2027)
+
+**Corrigido**
+- "Carregar" não fazia nada para quem tinha aberto "Novo jogo" e voltado ao menu. Agora o jogo salvo sempre abre.
+- "Iniciar Jogo" não respondia com a opção "Usar grupos da Copa do Mundo de 2026" desmarcada. Agora o jogo sorteia as 48 seleções da Copa.
+- "Iniciar" não respondia no torneio amistoso de começo de temporada, mesmo com todos os times escolhidos. O torneio voltou a funcionar.
+
 ## 1.2.1 (01/01/2027)
 
 **Corrigido**

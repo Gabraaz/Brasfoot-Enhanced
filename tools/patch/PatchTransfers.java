@@ -79,6 +79,23 @@ public final class PatchTransfers {
             ClassWriter writer=new ClassWriter(reader,0);node.accept(writer);entries.put(name+".class",writer.toByteArray());
         }
         if(speedPatches!=22)throw new IllegalStateException("Estrutura inesperada: "+speedPatches+" esperas (esperado 22)");
+        int careerPatches=0;
+        for(String name:new String[]{"c/a","f/q","a/jH","best/f"}) {
+            ClassReader reader=new ClassReader(entries.get(name+".class"));ClassNode node=new ClassNode();reader.accept(node,0);
+            for(MethodNode m:node.methods)for(AbstractInsnNode i:m.instructions.toArray())if(i instanceof MethodInsnNode) {
+                MethodInsnNode c=(MethodInsnNode)i;AbstractInsnNode previous=i.getPrevious(),next=i.getNext();
+                if(c.owner.equals("mods/CareerStart"))careerPatches++;
+                // c.a.c opens a saved career, but skipped everything when the game already had a window: that condition goes away.
+                else if(name.equals("c/a")&&c.owner.equals("best/n")&&c.name.equals("db")){if(next.getOpcode()!=Opcodes.IFNONNULL)throw new IllegalStateException("Estrutura inesperada: janela da carreira salva");m.instructions.remove(next);m.instructions.remove(i);}
+                else if(name.equals("c/a")&&c.owner.equals("best/S")&&c.name.equals("<init>")){m.instructions.remove(previous.getPrevious());m.instructions.remove(previous);m.instructions.set(i,new MethodInsnNode(Opcodes.INVOKESTATIC,"mods/CareerStart","mainWindow","()V",false));careerPatches++;}
+                // f.q.ya prepares the World Cup: only the draw of the first season returns right after it.
+                else if(c.owner.equals("f/q")&&c.name.equals("Bu")&&next.getOpcode()==Opcodes.RETURN){m.instructions.set(i,new MethodInsnNode(Opcodes.INVOKESTATIC,"mods/CareerStart","firstWorldCup","(Lf/q;)V",false));careerPatches++;}
+                // a.jH and best.f create the friendly tournament that opens a season.
+                else if(c.owner.equals("f/L")&&c.name.equals("a")){m.instructions.set(i,new MethodInsnNode(Opcodes.INVOKESTATIC,"mods/CareerStart","friendlyCup","(Lf/L;"+c.desc.substring(1),false));careerPatches++;}
+            }
+            ClassWriter writer=new ClassWriter(reader,0);node.accept(writer);entries.put(name+".class",writer.toByteArray());
+        }
+        if(careerPatches!=4)throw new IllegalStateException("Estrutura inesperada: "+careerPatches+" inícios de carreira (esperado 4)");
         try(var paths=Files.walk(classes.resolve("mods"))){for(Path file:paths.filter(p->p.toString().endsWith(".class")&&!p.getFileName().toString().contains("Test")).toList())
             entries.put(classes.relativize(file).toString().replace('\\','/'),Files.readAllBytes(file));}
         // GameSpeed.warmUp() reads this list while the launcher is open.

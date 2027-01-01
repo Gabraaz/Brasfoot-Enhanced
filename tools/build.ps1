@@ -43,9 +43,9 @@ Invoke-Jdk 'javac.exe' (@('--release', '8', '-encoding', 'UTF-8', '-cp', $jarPat
 Invoke-Jdk 'javac.exe' ($exports + @('-encoding', 'UTF-8', '-d', $classesPath) + (Get-Source 'patch')) 'Falha na compilação do montador'
 Invoke-Jdk 'java.exe' ($exports + @('-cp', "$classesPath;$jarPath", 'PatchTransfers', $gamePath, $classesPath, $outputPath)) 'Falha na geração do executável'
 
-# 3. Testa a cópia. Com qualquer falha, não instale este executável.
+# 3. Testa a cópia. Com qualquer falha, não instale este executável. O acesso ao sun.java2d é o mesmo que o executável dá ao jogo.
 Invoke-Jdk 'javac.exe' (@('-encoding', 'UTF-8', '-cp', "$classesPath;$jarPath;$librariesPath\*", '-d', $testsPath) + (Get-Source 'tests')) 'Falha na compilação dos testes'
-foreach ($test in 'NegotiationRulesTest', 'TransferIntegrationTest', 'SponsorshipStateTest', 'UiRegressionTest', 'FirstFrameTest', 'GameSpeedTest') {
-    Invoke-Jdk 'java.exe' @('-Xverify:all', '-cp', "$outputPath;$testsPath;$librariesPath\*", "mods.$test") "Falha em $test; não instale este executável"
+foreach ($test in 'NegotiationRulesTest', 'TransferIntegrationTest', 'SponsorshipStateTest', 'UiRegressionTest', 'FirstFrameTest', 'GameSpeedTest', 'CareerStartTest') {
+    Invoke-Jdk 'java.exe' @('--add-exports', 'java.desktop/sun.java2d=ALL-UNNAMED', '-Xverify:all', '-cp', "$outputPath;$testsPath;$librariesPath\*", "mods.$test") "Falha em $test; não instale este executável"
 }
 Write-Host "Pronto, todos os testes passaram: $outputPath"

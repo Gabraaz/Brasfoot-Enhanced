@@ -21,8 +21,6 @@ Mod para o Brasfoot 22-23, no Windows, com patrocínios, negociação de jogador
 2. No alto desta página, clique em **Code** e em **Download ZIP**. Extraia a pasta inteira.
 3. Abra o `Brasfoot Enhanced.exe`.
 
-Ao começar um jogo novo, deixe marcada a opção "Usar grupos da Copa do Mundo de 2026". Sem ela, o botão "Iniciar Jogo" não responde.
-
 Para trocar de versão sem perder nada, copie para a pasta nova:
 
 - `sav`, com seus jogos salvos;

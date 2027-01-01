@@ -1,7 +1,8 @@
-# Nasce jogando: saves, contratos, negociações e registros de cada um
+# Nasce jogando: saves, contratos, negociações, registros e erros de cada um
 /sav/*
 !/sav/.gitkeep
 /mods/
+/erros.log
 
 # Montagem e testes (tools/build.ps1)
 /tools/build/
