@@ -58,9 +58,12 @@ public final class Icons {
     static {
         for (String row : TABLE) BY_FILE.put(row.substring(0, row.indexOf('|')), row.substring(row.indexOf('|') + 1));
         for (int n = 1; n < 10; n++) BY_FILE.put("aicons/ic_chuteira" + n + ".png", "*count " + n + "|18|-");
-        try (BufferedReader in = new BufferedReader(new InputStreamReader(Icons.class.getResourceAsStream("icons.txt"), "UTF-8"))) {
-            for (String line; (line = in.readLine()) != null;) if (!line.startsWith("#")) SHAPES.put(line.substring(0, line.indexOf('|')), path(line.substring(line.indexOf('|') + 1)));
-        } catch (Exception missing) { missing.printStackTrace(); }
+        for (String part : new String[] { "", "-a", "-b", "-c", "-d", "-e", "-f", "-g", "-h" }) {
+            InputStream file = Icons.class.getResourceAsStream("icons" + part + ".txt"); if (file == null) continue;
+            try (BufferedReader in = new BufferedReader(new InputStreamReader(file, "UTF-8"))) {
+                for (String line; (line = in.readLine()) != null;) if (!line.startsWith("#")) SHAPES.put(line.substring(0, line.indexOf('|')), path(line.substring(line.indexOf('|') + 1)));
+            } catch (Exception missing) { missing.printStackTrace(); }
+        }
     }
     private Icons() {}
 

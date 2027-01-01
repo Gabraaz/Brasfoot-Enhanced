@@ -56,10 +56,13 @@ public final class Tables {
             columns.add(c);
             return c;
         }
-        /** A column with a fixed width. The key is the header Brasfoot wrote or, when it is empty or repeated, the position in the model. */
-        public Layout fixed(Object key, String title, int width, String hint) { Column c = add(key); c.title = title; c.width = width; c.hint = hint; return this; }
-        /** A column that shares the free space; the width is its weight and, more or less, its minimum. */
-        public Layout grow(Object key, String title, int width, String hint) { fixed(key, title, width, hint); columns.get(columns.size() - 1).grows = true; return this; }
+        /**
+         * A column with a fixed width and its content in the center: numbers, letters, icons and dates. The key is the header
+         * Brasfoot wrote or, when it is empty or repeated, the position in the model.
+         */
+        public Layout fixed(Object key, String title, int width, String hint) { Column c = add(key); c.title = title; c.width = width; c.hint = hint; c.align = SwingConstants.CENTER; return this; }
+        /** A column of names, aligned to the left, that shares the free space; the width is its weight and, more or less, its minimum. */
+        public Layout grow(Object key, String title, int width, String hint) { fixed(key, title, width, hint).left(); columns.get(columns.size() - 1).grows = true; return this; }
         public Layout hide(Object key) { add(key).hidden = true; return this; }
         // These change the last column added.
         /** Paints it with another renderer. */

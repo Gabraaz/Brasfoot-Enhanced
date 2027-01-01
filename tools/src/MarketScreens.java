@@ -66,7 +66,7 @@ final class MarketScreens {
 
     /** Columns shared by the lists of players of the market. */
     private static void columns(JTable table) {
-        Tables.layout(table).fixed("P", "Pos.", 48, "Posição").fixed(1, "País", 80, "Nacionalidade").above(900).grow("Nome", "Nome", 200, null).grow("Time", "Time", 170, null).fixed("L", "Lado", 50, "Lado preferido: direito ou esquerdo")
+        Tables.layout(table).fixed("P", "Pos.", 48, "Posição").fixed(1, "País", 80, "Nacionalidade").left().above(900).grow("Nome", "Nome", 200, null).grow("Time", "Time", 170, null).fixed("L", "Lado", 50, "Lado preferido: direito ou esquerdo")
             .fixed("F", "Força", 68, null).fixed("Salário", "Salário", 84, null).fixed("Valor", "Valor", 84, "Valor do passe").fixed("Car.", "Estilo", 84, "Características do jogador").above(940).fixed("GC", "Gols", 60, "Gols na carreira").above(880).fixed("Idade", "Idade", 58, null)
             .fixed("V", "À venda", 68, null).fixed("E", "Empréstimo", 88, "Disponível para empréstimo").above(900)
             .fixed("Gol", "Gol", 44, "Habilidade no gol").fixed("Des", "Des", 44, "Desarme").fixed("Arm", "Arm", 44, "Armação").fixed("Fin", "Fin", 44, "Finalização").fixed("Vel", "Vel", 44, "Velocidade").fixed("Tec", "Tec", 44, "Técnica").fixed("Pas", "Pas", 44, "Passe").apply();
