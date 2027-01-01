@@ -45,7 +45,7 @@ public final class Shell {
         SCREENS.put(frame, screen);
         frame.getContentPane().setBackground(Theme.BG);
         if (screen.getClass().getName().equals("a.eg")) { screen.setPreferredSize(null); frame.add(screen, constraint); }
-        else { View view = Screens.compose(screen); view.full(); frame.add(view.build(), constraint); }
+        else { View view = Screens.compose(screen); view.kind = View.Kind.FULL; frame.add(view.build(), constraint); }
         // Something may still be open above the screen that has just changed.
         for (Entry e : OPEN) if (e.host == frame) { place(frame, e.view.root); if (e.behind != null) { e.behind = screen; screen.setEnabled(false); } }
     }
@@ -59,12 +59,11 @@ public final class Shell {
         ask(title == null || title.trim().isEmpty() ? bad || care ? "Atenção" : "Aviso" : title, String.valueOf(message), bad ? "circle-alert" : care ? "triangle-alert" : "info", bad ? Theme.DANGER : care ? Theme.WARNING : Theme.INFO, "OK");
     }
     public static Color showColorDialog(Component parent, String title, Color current) {
-        JColorChooser chooser = new JColorChooser(current == null ? Color.WHITE : current); chooser.setPreviewPanel(new JPanel());
-        JPanel holder = Ui.panel(new BorderLayout()); holder.add(chooser); boolean[] chosen = { false };
+        ColorPicker chooser = new ColorPicker(current == null ? Color.WHITE : current); boolean[] chosen = { false };
         JButton cancel = Ui.quiet(new JButton(), "Cancelar", null), ok = Ui.primary(new JButton(), "Usar esta cor", null);
-        View view = new View(null).card(title == null || title.isEmpty() ? "Escolha uma cor" : title, 680).body(holder).footer(cancel, ok).enter(ok); Object key = view;
+        View view = new View(null).card(title == null || title.isEmpty() ? "Escolha uma cor" : title, 560).body(chooser).footer(cancel, ok).enter(ok); Object key = view;
         cancel.addActionListener(e -> close(key)); ok.addActionListener(e -> { chosen[0] = true; close(key); }); view.close(() -> close(key));
-        show(null, view); return chosen[0] ? chooser.getColor() : null;
+        show(null, view); return chosen[0] ? chooser.color() : null;
     }
 
     // ------------------------------------------------------------------ for the screens of the mod
