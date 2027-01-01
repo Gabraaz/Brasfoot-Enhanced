@@ -311,6 +311,17 @@ public final class Ui {
 
     /** Brasfoot's progress bar as a thin bar followed by its number. */
     public static <T extends JProgressBar> T meter(T bar) { bar.setBorder(null); bar.setBorderPainted(false); bar.setStringPainted(false); bar.setOpaque(false); bar.setForeground(Theme.ACCENT); bar.setBackground(Theme.LINE); bar.setPreferredSize(new Dimension(120, 8)); return height(bar, 8); }
+    /** A thin bar divided in proportion to the values, such as wins, draws and defeats. The values may change before a repaint. */
+    public static JComponent share(int[] values, Color... colors) {
+        return height(new JComponent() {
+            @Override protected void paintComponent(Graphics g) {
+                Graphics2D a = Icons.smooth(g); int h = getHeight(), total = 0; double x = 0; for (int v : values) total += v;
+                a.clip(new RoundRectangle2D.Double(0, 0, getWidth(), h, h, h)); a.setColor(Theme.LINE); a.fillRect(0, 0, getWidth(), h);
+                for (int i = 0; i < values.length && total > 0; i++) { double w = getWidth() * (double) values[i] / total; a.setColor(colors[i]); a.fill(new java.awt.geom.Rectangle2D.Double(x, 0, Math.max(0, x + w >= getWidth() - 1 ? w : w - 2), h)); x += w; }
+                a.dispose();
+            }
+        }, 8);
+    }
     public static Color level(int percent) { return percent >= 75 ? Theme.ACCENT : percent >= 45 ? Theme.WARNING : Theme.DANGER; }
     static void meter(JComponent owner, Graphics g, JProgressBar bar, int x, int y, int w, int h) {
         int percent = bar.getMaximum() > bar.getMinimum() ? Math.round(100f * (bar.getValue() - bar.getMinimum()) / (bar.getMaximum() - bar.getMinimum())) : 0;

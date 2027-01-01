@@ -34,8 +34,10 @@ public final class View {
     public View page(String title) { kind = Kind.PAGE; this.title = title; return this; }
     /** A small window in the middle, for a question or a short form. Its height follows the content. */
     public View card(String title, int width) { kind = Kind.CARD; this.title = title; this.width = width; return this; }
-    /** The whole window, without navigation: match day, results, start of a career. The body paints its own header. */
-    public View full() { kind = Kind.FULL; return this; }
+    /** The whole window, without navigation and without a header: the body paints everything. */
+    public View full() { return full(""); }
+    /** The whole window, without navigation, under the same header of a page: match day, results, start of a career. */
+    public View full(String title) { kind = Kind.FULL; this.title = title; return this; }
     /** Text in muted color beside the title of a page, or under the title of a card. */
     public View subtitle(JComponent c) { subtitle = c; return this; }
     public View subtitle(String s) { return subtitle(kind == Kind.CARD ? Ui.paragraph(s) : Ui.muted(s)); }
@@ -67,9 +69,9 @@ public final class View {
     Root build() {
         root = new Root(this);
         if (body == null) body = Ui.panel(new BorderLayout());
-        if (kind == Kind.FULL) { root.add(body); return root; }
-        if (kind == Kind.PAGE) {
-            Ui.Tabs tabs = screen == null ? null : Nav.tabs(screen);
+        if (kind == Kind.FULL && title.isEmpty() && titleArea == null) { root.add(body); return root; }
+        if (kind != Kind.CARD) {
+            Ui.Tabs tabs = screen == null || kind == Kind.FULL ? null : Nav.tabs(screen);
             JComponent name = titleArea != null ? titleArea : Ui.title(tabs != null ? Nav.sectionTitle(screen) : title);
             JPanel top = Ui.row(12, name, subtitle == null ? null : Ui.pad(Ui.row(0, subtitle), 6, 4, 0, 0), Ui.fill());
             for (JComponent a : actions) top.add(a);
