@@ -75,8 +75,8 @@ public final class Shell {
     /** A question with its answers in order; the first one is the main one. Returns its index, or -1 when it was closed without an answer. */
     public static int ask(String title, String message, String icon, Color tone, String... answers) {
         int[] chosen = { -1 };
-        View view = new View(null); Object key = view; JButton[] buttons = new JButton[answers.length];
-        for (int i = 0; i < answers.length; i++) { int n = i; buttons[i] = i == 0 ? Ui.primary(new JButton(), answers[i], null) : Ui.secondary(new JButton(), answers[i], null); buttons[i].addActionListener(e -> { chosen[0] = n; close(key); }); Ui.width(buttons[i], Math.max(96, buttons[i].getPreferredSize().width)); }
+        View view = new View(null); Object key = view; JButton[] buttons = new JButton[answers.length]; boolean loss = tone == Theme.DANGER && answers.length > 1;
+        for (int i = 0; i < answers.length; i++) { int n = i; buttons[i] = i > 0 ? Ui.secondary(new JButton(), answers[i], null) : loss ? Ui.danger(new JButton(), answers[i], null) : Ui.primary(new JButton(), answers[i], null); buttons[i].addActionListener(e -> { chosen[0] = n; close(key); }); Ui.width(buttons[i], Math.max(96, buttons[i].getPreferredSize().width)); }
         JPanel text = Ui.row(14, Ui.align(new JLabel(Icons.of(icon, 26, tone)), "start"), Ui.grow(Ui.color(Ui.paragraph(Ui.plain(message)).hint(360), Theme.TEXT)));
         view.card(title, 460).body(Ui.pad(text, 2, 0, 4, 0)).enter(buttons[0]).close(() -> close(key));
         for (int i = answers.length - 1; i >= 0; i--) view.footer(buttons[i]);
