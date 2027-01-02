@@ -19,7 +19,7 @@ public final class View {
     private String title = "";
     private JComponent titleArea, subtitle, body;
     private final List<JComponent> actions = new ArrayList<>(), footer = new ArrayList<>();
-    private int width = 440, bodyPad = 24;
+    private int width = 440, bodyPad = 24, limit;
     private Runnable closer;
     private AbstractButton enter;
     private Component first;
@@ -51,6 +51,8 @@ public final class View {
     public View body(JComponent c) { body = c; return this; }
     /** Like {@link #body}, without the margin around it. */
     public View bleed(JComponent c) { body = c; bodyPad = 0; return this; }
+    /** For a page that does not need the whole window: its header and its body share this width, in the middle. */
+    public View limit(int width) { limit = width; return this; }
     /** Buttons of a card, from left to right; the last one is the main one. */
     public View footer(JComponent... c) { for (JComponent x : c) if (x != null) footer.add(x); return this; }
     /** The button pressed by the Enter key when the focus is not on another one. */
@@ -78,9 +80,10 @@ public final class View {
             if (closer != null) top.add(closeButton());
             JPanel head = Ui.col(0, Ui.height(top, 44));
             if (tabs != null) { head.add(Ui.pad(Ui.row(0, tabs), 2, 0, 0, 0)); head.add(Ui.line()); }
-            root.setLayout(new BorderLayout());
-            root.add(Ui.pad(head, 14, 24, tabs == null ? 10 : 16, 18), BorderLayout.NORTH);
-            root.add(bodyPad == 0 ? body : Ui.pad(Ui.col(0, Ui.grow(body)), 0, bodyPad, 20, bodyPad));
+            JPanel page = Ui.panel(new BorderLayout());
+            page.add(Ui.pad(head, 14, 24, tabs == null ? 10 : 16, 18), BorderLayout.NORTH);
+            page.add(bodyPad == 0 ? body : Ui.pad(Ui.col(0, Ui.grow(body)), 0, bodyPad, 20, bodyPad));
+            root.setLayout(new Middle(limit == 0 ? Integer.MAX_VALUE : limit + 48, true)); root.add(page);
             return root;
         }
         Ui.Card card = new Ui.Card(new BorderLayout(0, 0)); card.edge(Theme.LINE).arc(16);
@@ -89,18 +92,21 @@ public final class View {
         card.add(Ui.pad(head, 16, 22, 10, closer == null ? 22 : 12), BorderLayout.NORTH);
         card.add(Ui.pad(Ui.col(0, Ui.grow(body)), 4, 22, footer.isEmpty() ? 22 : 18, 22));
         if (!footer.isEmpty()) { JPanel buttons = Ui.row(10, Ui.fill()); for (JComponent b : footer) buttons.add(b); card.add(Ui.pad(buttons, 0, 22, 20, 22), BorderLayout.SOUTH); }
-        root.setLayout(new Middle(width));
+        root.setLayout(new Middle(width, false));
         root.add(card);
         return root;
     }
     private JButton closeButton() { JButton x = Ui.iconButton(new JButton(), "x", "Fechar (Esc)"); x.addActionListener(e -> leave()); return x; }
 
-    /** Centers a card, which never gets larger than the window. */
+    /** Centers a card, which never gets larger than the window, or a page, which is as tall as it. */
     private static final class Middle implements LayoutManager {
-        final int width; Middle(int width) { this.width = width; }
+        final int width; final boolean page;
+        Middle(int width, boolean page) { this.width = width; this.page = page; }
         public void layoutContainer(Container p) {
             if (p.getComponentCount() == 0) return;
-            Component c = p.getComponent(0); int w = Math.min(width, p.getWidth() - 32);
+            Component c = p.getComponent(0);
+            if (page) { int w = Math.min(width, p.getWidth()); c.setBounds((p.getWidth() - w) / 2, 0, w, p.getHeight()); return; }
+            int w = Math.min(width, p.getWidth() - 32);
             // Twice, because the height of wrapped texts depends on the width they got.
             for (int i = 0; i < 2; i++) { int h = Math.min(c.getPreferredSize().height, p.getHeight() - 32); c.setBounds((p.getWidth() - w) / 2, (p.getHeight() - h) / 2, w, h); c.validate(); }
         }

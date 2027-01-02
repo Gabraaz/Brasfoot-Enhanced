@@ -23,7 +23,8 @@ public final class GameSpeed {
     private static final Map<String,Picture> PICTURES=new ConcurrentHashMap<>();
     private static final Map<String,byte[]> TEXTS=new ConcurrentHashMap<>();
     private static final ScheduledExecutorService SOUND=Executors.newSingleThreadScheduledExecutor(task->daemon(task,"enhanced-sound"));
-    private static boolean autoSaving,warm;
+    static boolean autoSaving;
+    private static boolean warm;
     private GameSpeed(){}
     private static Thread daemon(Runnable task,String name){Thread t=new Thread(task,name);t.setDaemon(true);return t;}
 

@@ -84,10 +84,14 @@ public final class Shell {
     /** Closes what was opened with that view. */
     public static void close(Object view) { onEventThread(() -> { for (int i = OPEN.size() - 1; i >= 0; i--) if (OPEN.get(i).view == view) { close(OPEN.get(i)); return; } }); }
     public static boolean isOpen() { return !OPEN.isEmpty(); }
+    /** What is open above the screen of the window, from the bottom to the top. */
+    static List<View> views() { List<View> all = new ArrayList<>(); for (Entry e : OPEN) all.add(e.view); return all; }
     /** The native screen of the page in front, or the one of the window. */
     static JComponent front() { for (int i = OPEN.size() - 1; i >= 0; i--) if (OPEN.get(i).view.screen != null) return OPEN.get(i).view.screen; JFrame f = host(); return f == null ? null : SCREENS.get(f); }
     /** The main screen of the career, or null while there is none. */
-    static JComponent career() { JComponent s = best.S.db() == null ? null : SCREENS.get(best.S.db()); return s != null && s.getClass().getName().equals("a.eg") ? s : null; }
+    static JComponent career() { JComponent s = screen(best.S.db()); return s != null && s.getClass().getName().equals("a.eg") ? s : null; }
+    /** Brasfoot's panel that fills this window, below whatever is open. */
+    static JComponent screen(JFrame window) { return window == null ? null : SCREENS.get(window); }
     static JComponent page() { for (Entry e : OPEN) if (e.view.kind == View.Kind.PAGE) return e.view.screen; return null; }
 
     /**

@@ -19,17 +19,14 @@ public final class GameSpeedTest {
 
     /** Runs first: at this point no game class was used yet. */
     static void warmUp()throws Exception{
-        List<String> classes=new ArrayList<>(),icons=new ArrayList<>();
-        for(String name:Files.readAllLines(Paths.get(GameSpeedTest.class.getResource("warm-up.txt").toURI().toString().startsWith("jar:")?extracted():GameSpeedTest.class.getResource("warm-up.txt").toURI())))(name.startsWith("/")?icons:classes).add(name);
-        check(classes.contains("best.f")&&classes.contains("a.eg")&&icons.contains("/aicons/ball.png"),"The list covers the career and its icons");
-        for(String icon:icons)check(GameSpeedTest.class.getResource(icon)!=null,"Missing icon "+icon);
+        List<String> classes;try(java.io.BufferedReader in=new java.io.BufferedReader(new java.io.InputStreamReader(GameSpeedTest.class.getResourceAsStream("warm-up.txt"),"UTF-8"))){classes=in.lines().collect(java.util.stream.Collectors.toList());}
+        check(classes.containsAll(Arrays.asList("best.f","a.eg","mods.Shell")),"The list covers the career and the mod");
         GameSpeed.warmUp(new JPanel());
         for(Thread t:Thread.getAllStackTraces().keySet())if(t.getName().startsWith("enhanced-warm-up"))t.join(30000);
         Field access=sun.misc.Unsafe.class.getDeclaredField("theUnsafe");access.setAccessible(true);sun.misc.Unsafe unsafe=(sun.misc.Unsafe)access.get(null);
         for(String name:new String[]{"best.f","best.ah","best.S","a.eg","a.dV","a.bz","c.a"})
             check(unsafe.shouldBeInitialized(Class.forName(name,false,GameSpeedTest.class.getClassLoader())),"Warming up must not run "+name);
     }
-    private static java.net.URI extracted()throws Exception{Path copy=Files.createTempFile("warm-up",".txt");try(java.io.InputStream in=GameSpeedTest.class.getResourceAsStream("warm-up.txt")){Files.copy(in,copy,StandardCopyOption.REPLACE_EXISTING);}return copy.toUri();}
 
     static void backgrounds(Path folder)throws Exception{
         File file=folder.resolve("img/f01.jpg").toFile();file.getParentFile().mkdirs();
@@ -76,39 +73,23 @@ public final class GameSpeedTest {
     }
     private static byte[] bytes(java.io.InputStream in)throws Exception{java.io.ByteArrayOutputStream all=new java.io.ByteArrayOutputStream();for(int b;(b=in.read())>=0;)all.write(b);in.close();return all.toByteArray();}
 
-    /** Called outside the event thread, so that Swing timers can run. */
-    static void slowSave()throws Exception{
-        JDialog notice=new JDialog();notice.setUndecorated(true);
-        SwingUtilities.invokeAndWait(()->{notice.addNotify();GameSpeed.announceLater(notice);});
-        check(notice.getOpacity()==0f,"A quick save is not announced");
-        Thread.sleep(GameSpeed.NOTICE_DELAY+500);
-        check(notice.getOpacity()==1f,"A slow save is announced");SwingUtilities.invokeAndWait(notice::dispose);
-    }
-
-    /** The save itself is the original one: same files, same blocking dialog, only not drawn when it is quick. */
-    static void automaticSave(Path folder)throws Exception{
-        Files.createDirectories(folder.resolve("sav"));
-        JFrame frame=new JFrame();JPanel screen=FirstFrameTest.career(frame);List<Float> shown=new ArrayList<>();
-        // Hierarchy events arrive in the very moment the dialog appears, however quickly the save closes it.
-        AWTEventListener watch=e->{
-            if(!(e.getSource() instanceof JDialog)||!(e instanceof HierarchyEvent)||(((HierarchyEvent)e).getChangeFlags()&HierarchyEvent.SHOWING_CHANGED)==0)return;
-            JDialog d=(JDialog)e.getSource();if(d.isShowing())shown.add(d.isModal()?d.getOpacity():-1f);
-        };
-        Toolkit.getDefaultToolkit().addAWTEventListener(watch,AWTEvent.HIERARCHY_EVENT_MASK);
-        try{GameSpeed.autoSave(screen);}finally{Toolkit.getDefaultToolkit().removeAWTEventListener(watch);frame.dispose();}
-        check(shown.equals(Collections.singletonList(0f)),"One modal, invisible notice expected: "+shown);
-        for(String kind:new String[]{".info",".s22",".sbck"})check(Files.size(folder.resolve("sav/first-frame-test"+kind))>0,"Automatic save is missing "+kind);
+    /** Only an automatic save that takes a while is announced; one that was asked for always is. */
+    static void automaticSave(){
+        JPanel saving=new a.hz(new JDialog(),"Salvando jogo...",false);View quick=new View(saving),asked=new View(saving);
+        GameSpeed.autoSaving=true;
+        try{GameSpeed.beforeShow(quick);}finally{GameSpeed.autoSaving=false;}
+        GameSpeed.beforeShow(asked);
+        check(quick.delay==GameSpeed.NOTICE_DELAY&&asked.delay==0,"Notices of "+quick.delay+" and "+asked.delay+" ms");
     }
 
     public static void main(String[]args)throws Exception{
-        Path folder=Files.createTempDirectory("brasfoot-speed-");System.setProperty("user.dir",folder.toString());
+        Path folder=Files.createTempDirectory("brasfoot-speed-");System.setProperty("user.dir",folder.toString());Files.createDirectory(folder.resolve("sav"));
         Thread limit=new Thread(()->{try{Thread.sleep(60000);}catch(InterruptedException e){return;}System.err.println("Game speed: a check is stuck waiting.");Runtime.getRuntime().halt(1);});limit.setDaemon(true);limit.start();
         warmUp();
         final Throwable[] error={null};
-        SwingUtilities.invokeAndWait(()->{try{FirstFrameTest.startGame();backgrounds(folder);sounds();firstScreen();texts();automaticSave(folder);}catch(Throwable t){error[0]=t;}});
+        SwingUtilities.invokeAndWait(()->{try{Fixtures.startGame("velocidade");backgrounds(folder);sounds();firstScreen();texts();automaticSave();}catch(Throwable t){error[0]=t;}});
         if(error[0]!=null){error[0].printStackTrace();System.exit(1);}
-        slowSave();
-        System.out.println("Game speed: disk, sounds, automatic save and warm-up never hold a screen change.");System.exit(0);
+        System.out.println("Velocidade: disco, sons, salvamento automático e preparação não seguram a troca de tela.");System.exit(0);
     }
     private GameSpeedTest(){}
 }

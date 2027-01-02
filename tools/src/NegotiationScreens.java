@@ -29,7 +29,7 @@ final class NegotiationScreens {
     }
     private static JPanel fact(String name, String value) { return Ui.stat(name, Ui.strong(value)); }
 
-    private static final class Deal {
+    static final class Deal {
         final View view; final F player; final ah buyer, seller; final boolean incoming; final Object host; final Runnable leave;
         final Context ctx; final long[] record; final double variation; final int minimum, floor, maximum;
         final JSpinner offer, wage; final JButton send = new JButton(), accept = new JButton(), close = new JButton(), match = Ui.quiet(new JButton(), "Igualar", null);
