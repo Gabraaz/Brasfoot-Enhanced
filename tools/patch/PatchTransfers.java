@@ -21,8 +21,10 @@ public final class PatchTransfers {
         entries.keySet().removeIf(name->name.startsWith("mods/")&&!name.equals("mods/")||name.startsWith("com/formdev/flatlaf/"));
         check("esperas",speed(entries),22);
         check("inícios de carreira",career(entries),4);
-        Map<String,Integer> screens=ScreenRules.apply(entries);
+        ScreenRules.apply(entries);
         int hooks=Hooks.apply(entries,tools.resolve("patch/hooks"));
+        // Counted in the finished classes: a method that now belongs to the mod has no calls of the game left.
+        Map<String,Integer> screens=ScreenRules.apply(entries);
         check("chamadas de interface",screens.values().stream().mapToInt(Integer::intValue).sum(),INTERFACE_CALLS);
         add(entries,classes,tools);
         ByteArrayOutputStream result=new ByteArrayOutputStream();result.write(bytes,0,offset);
@@ -32,7 +34,7 @@ public final class PatchTransfers {
         System.out.println("Executável de teste: "+output+" ("+hooks+" ganchos, "+screens+")");
     }
     /** All the calls of the game that color, open or close something. Another number means that the game or a rule changed. */
-    private static final int INTERFACE_CALLS=3100;
+    private static final int INTERFACE_CALLS=3092;
     private static void check(String what,int found,int expected){if(found!=expected)throw new IllegalStateException("Estrutura inesperada: "+found+" "+what+" (esperado "+expected+")");}
 
     /** Puts the mod in the executable: its classes, pictures, icons, the FlatLaf library and their licenses. */
