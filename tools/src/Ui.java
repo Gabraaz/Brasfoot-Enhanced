@@ -90,11 +90,16 @@ public final class Ui {
             if (edge != null) { a.setColor(edge); a.draw(new RoundRectangle2D.Double(.5, .5, getWidth() - 1, getHeight() - 1, arc, arc)); }
             a.dispose();
         }
-        /** Tables and pictures inside follow the rounded corners. */
+        /** Tables and pictures inside follow the rounded corners. Java writes heavier letters under a round clip, so it covers the corners alone. */
         @Override protected void paintChildren(Graphics g) {
-            Insets in = getInsets();
-            if (in.top >= 6 && in.left >= 4) { super.paintChildren(g); return; }
-            Graphics2D a = (Graphics2D) g.create(); a.clip(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), arc, arc)); super.paintChildren(a); a.dispose();
+            Insets in = getInsets(); int w = getWidth(), h = getHeight(), r = arc / 2 + 1;
+            if (in.top >= 6 && in.left >= 4 || w < 2 * r || h < 2 * r) { super.paintChildren(g); return; }
+            part(g, 0, r, w, h - 2 * r, null); part(g, r, 0, w - 2 * r, r, null); part(g, r, h - r, w - 2 * r, r, null);
+            Shape round = new RoundRectangle2D.Double(0, 0, w, h, arc, arc); for (int i = 0; i < 4; i++) part(g, i % 2 * (w - r), i / 2 * (h - r), r, r, round);
+        }
+        private void part(Graphics g, int x, int y, int w, int h, Shape round) {
+            if (!g.hitClip(x, y, w, h)) return;
+            Graphics2D a = (Graphics2D) g.create(); a.clipRect(x, y, w, h); if (round != null) a.clip(round); super.paintChildren(a); a.dispose();
         }
     }
     public static Card card(int gap, Object... parts) { Card c = new Card(new Flex(true, gap)); add(c, true, parts); return pad(c, 16, 18, 16, 18); }

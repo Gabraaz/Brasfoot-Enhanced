@@ -63,6 +63,9 @@ public final class MainDashboard {
         crest.setPreferredSize(new Dimension(60, 60)); crest.setText(""); crest.setHorizontalAlignment(SwingConstants.CENTER); crest.setIcon(Ui.fit(crest.getIcon(), 60)); crest.setToolTipText("Abrir o time");
         Ui.size(Ui.heading(rival), Theme.HEADING, true).setToolTipText("Abrir o time");
         JButton history = Ui.iconButton(new JButton(), "history", "Histórico de confrontos"); history.addActionListener(e -> Ui.click(compare));
+        // "Paulista - 3º lugar" and, below it, "Paulista - Semifinal".
+        Runnable phase = () -> { String name = cup.getText() == null ? "" : cup.getText().replaceFirst(" - \\d+º lugar$", ""), s = round.getText(); if (!name.isEmpty() && s != null && s.startsWith(name + " - ")) round.setText(s.substring(name.length() + 3)); };
+        phase.run(); round.addPropertyChangeListener("text", e -> phase.run()); cup.addPropertyChangeListener("text", e -> phase.run());
         // "Próximo Jogo - Casa - clássico"
         String[] parts = title.getText().split(" ?[-(] ?"); JPanel marks = Ui.row(6, Ui.grow(Ui.heading("Próximo jogo")));
         for (int i = 1; i < parts.length; i++) { String s = parts[i].replace(")", "").trim(); if (!s.isEmpty()) marks.add(Ui.chip(Character.toUpperCase(s.charAt(0)) + s.substring(1), s.startsWith("cl") ? Theme.WARNING : Theme.MUTED)); }
