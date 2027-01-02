@@ -116,7 +116,7 @@ public final class Nav extends JPanel {
         }
         Shell.go(() -> {
             chosenSection = s[1]; chosenPage = null;
-            if (s[0].equals("*")) SponsorshipLauncher.openSponsorship(); else if (!s[0].isEmpty()) Ui.<JButton>field(screen, s[0]).doClick(0);
+            if (s[0].equals("*")) SponsorScreens.open(); else if (!s[0].isEmpty()) Ui.<JButton>field(screen, s[0]).doClick(0);
         });
         refresh();
     }

@@ -16,7 +16,7 @@ public final class MainDashboard {
     public static void install(Object target) {
         JPanel screen = (JPanel) target;
         try { compose(screen); } catch (Throwable error) { Screens.report("a.eg", error); }
-        SwingUtilities.invokeLater(SponsorshipLauncher::settle);
+        SwingUtilities.invokeLater(SponsorScreens::settle);
     }
     /** Hooked at the end of a.eg.qA(), which fills the squad again. */
     public static void refreshRoster(Object target) { filter(Ui.field(target, "Iy")); }

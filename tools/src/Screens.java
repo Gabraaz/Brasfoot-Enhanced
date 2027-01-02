@@ -15,8 +15,8 @@ public final class Screens {
     private static final Map<String, FrameComposer> FRAMES = new HashMap<>();
     static {
         MainDashboard.register(); SquadScreens.register(); AgendaScreens.register();
-        MarketScreens.register(); TeamScreens.register(); TransferScreens.register(); TableScreens.register();
-        AwardScreens.register(); LineupScreens.register(); MatchScreens.register(); CareerScreens.register();
+        MarketScreens.register(); TeamScreens.register(); TransferScreens.register(); NegotiationScreens.register();
+        TableScreens.register(); AwardScreens.register(); LineupScreens.register(); MatchScreens.register(); CareerScreens.register();
         SeasonScreens.register(); ClubScreens.register(); EditorScreens.register();
     }
     private Screens() {}

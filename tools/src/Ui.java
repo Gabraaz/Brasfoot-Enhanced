@@ -208,7 +208,7 @@ public final class Ui {
         b.setRolloverIcon(null); b.setPressedIcon(null); b.setDisabledIcon(null); b.setSelectedIcon(null); b.setPreferredSize(null); b.setMinimumSize(null); b.setMaximumSize(null); b.setHorizontalTextPosition(SwingConstants.TRAILING); b.setVerticalTextPosition(SwingConstants.CENTER); b.setHorizontalAlignment(SwingConstants.CENTER); b.setIconTextGap(8);
         b.setMargin(UIManager.getInsets("Button.margin")); b.setFocusable(true); b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         b.setBorder(UIManager.getBorder("Button.border"));
-        b.putClientProperty("JButton.buttonType", "quiet".equals(style) ? "borderless" : null); b.putClientProperty("FlatLaf.styleClass", "quiet".equals(style) ? null : style);
+        b.putClientProperty("JButton.buttonType", "quiet".equals(style) ? "borderless" : null); b.putClientProperty("FlatLaf.styleClass", null); b.putClientProperty("FlatLaf.styleClass", "quiet".equals(style) ? null : style);
         b.setIcon(icon == null ? null : Icons.of(icon, 17));
         return b;
     }
@@ -217,6 +217,8 @@ public final class Ui {
     public static <T extends AbstractButton> T secondary(T b, String text, String icon) { return button(b, null, text, icon); }
     public static <T extends AbstractButton> T quiet(T b, String text, String icon) { return button(b, "quiet", text, icon); }
     public static <T extends AbstractButton> T danger(T b, String text, String icon) { return button(b, "danger", text, icon); }
+    /** As narrow as its text, for a line of short choices. */
+    public static <T extends AbstractButton> T compact(T b) { b.putClientProperty("JComponent.minimumWidth", 0); b.setMargin(new Insets(4, 9, 4, 9)); return b; }
     /** A button with an icon only. What it does is said in the tooltip. */
     public static <T extends AbstractButton> T iconButton(T b, String icon, String hint) {
         button(b, "quiet", "", icon); b.setIcon(Icons.of(icon, 19)); b.setMargin(new Insets(4, 8, 4, 8)); b.setToolTipText(hint); b.getAccessibleContext().setAccessibleName(hint); return width(height(b, 36), 36);

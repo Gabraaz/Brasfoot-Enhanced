@@ -86,6 +86,8 @@ public final class Shell {
     public static boolean isOpen() { return !OPEN.isEmpty(); }
     /** The native screen of the page in front, or the one of the window. */
     static JComponent front() { for (int i = OPEN.size() - 1; i >= 0; i--) if (OPEN.get(i).view.screen != null) return OPEN.get(i).view.screen; JFrame f = host(); return f == null ? null : SCREENS.get(f); }
+    /** The main screen of the career, or null while there is none. */
+    static JComponent career() { JComponent s = best.S.db() == null ? null : SCREENS.get(best.S.db()); return s != null && s.getClass().getName().equals("a.eg") ? s : null; }
     static JComponent page() { for (Entry e : OPEN) if (e.view.kind == View.Kind.PAGE) return e.view.screen; return null; }
 
     /**
