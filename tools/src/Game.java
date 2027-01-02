@@ -1,6 +1,9 @@
 package mods;
 
+import java.awt.*;
+import java.awt.geom.RoundRectangle2D;
 import java.util.*;
+import java.util.List;
 import javax.swing.*;
 
 /** What every screen asks Brasfoot: crests, flags and amounts, and how players and clubs are presented. */
@@ -24,7 +27,7 @@ public final class Game {
     }
     /** An invisible square, which keeps the texts aligned when there is no picture. */
     public static Icon blank(int size) {
-        return new Icon() { public int getIconWidth() { return size; } public int getIconHeight() { return size; } public void paintIcon(java.awt.Component c, java.awt.Graphics g, int x, int y) {} };
+        return new Icon() { public int getIconWidth() { return size; } public int getIconHeight() { return size; } public void paintIcon(Component c, Graphics g, int x, int y) {} };
     }
 
     /** Who a card is about: flag, name, position, side and age, with the strength at the right end. */
@@ -50,6 +53,32 @@ public final class Game {
     public static JPanel duel(best.ah home, JComponent middle, best.ah away, int size) { return Ui.row(16, Ui.grow(Ui.width(side(home, size), 0)), middle, Ui.grow(Ui.width(side(away, size), 0))); }
     private static JPanel side(best.ah club, int size) { return Ui.col(8, Ui.center(new JLabel(crest(club, size))), Ui.center(Ui.size(Ui.heading(club == null ? "-" : club.getNome()), Theme.HEADING, true))); }
 
+    /** One number of two clubs: its name between the values and two bars that grow from the middle. */
+    public static JComponent versus(String name, int home, int away, String unit, String hint) {
+        JComponent bars = new JComponent() {
+            @Override protected void paintComponent(Graphics g) {
+                int w = getWidth(), middle = w / 2, most = Math.max(1, Math.max(home, away)), room = middle - 3, left = room * home / most, right = room * away / most; String one = number(home) + unit, two = number(away) + unit;
+                g.setFont(Theme.font(Theme.BODY, false)); g.setColor(Theme.MUTED); Ui.write(this, g, name, middle - g.getFontMetrics().stringWidth(name) / 2, 14);
+                g.setFont(Theme.font(Theme.BODY, true)); g.setColor(Theme.TEXT); Ui.write(this, g, one, 0, 14); Ui.write(this, g, two, w - g.getFontMetrics().stringWidth(two), 14);
+                Graphics2D ink = Icons.smooth(g); ink.setColor(Theme.LINE); ink.fillRoundRect(0, 21, room, 5, 5, 5); ink.fillRoundRect(middle + 3, 21, room, 5, 5, 5);
+                ink.setColor(Theme.ACCENT); ink.fillRoundRect(room - left, 21, left, 5, 5, 5); ink.setColor(Theme.INFO); ink.fillRoundRect(middle + 3, 21, right, 5, 5, 5); ink.dispose();
+            }
+        };
+        bars.setPreferredSize(new Dimension(220, 28)); bars.setMinimumSize(new Dimension(120, 28)); bars.setToolTipText(hint); return bars;
+    }
+    /** A pitch seen from above, with a goal at the top and the other at the bottom. */
+    static void pitch(Graphics2D ink, int w, int h) {
+        Shape before = ink.getClip(); ink.clip(new RoundRectangle2D.Double(0, 0, w, h, 12, 12)); ink.setColor(Theme.SELECTED); ink.fillRect(0, 0, w, h);
+        ink.setColor(Theme.tint(Theme.BG, 50)); for (int i = 0; i < 10; i += 2) ink.fillRect(0, h * i / 10, w, h * (i + 1) / 10 - h * i / 10);
+        int edge = Math.max(8, Math.min(w, h) / 34), box = w * 42 / 100, deep = h * 15 / 100, circle = Math.min(w, h) / 4; Stroke line = ink.getStroke(); ink.setColor(Theme.tint(Theme.TEXT, 50)); ink.setStroke(new BasicStroke(1.5f));
+        ink.drawRect(edge, edge, w - 2 * edge, h - 2 * edge); ink.drawLine(edge, h / 2, w - edge, h / 2); ink.drawOval((w - circle) / 2, (h - circle) / 2, circle, circle);
+        for (int y : new int[] { edge, h - edge - deep }) ink.drawRect((w - box) / 2, y, box, deep);
+        for (int y : new int[] { edge, h - edge - deep * 2 / 5 }) ink.drawRect((w - box / 2) / 2, y, box / 2, deep * 2 / 5);
+        ink.setStroke(line); ink.setClip(before);
+    }
+
+    /** "12.345" */
+    static String number(long n) { return String.format(Locale.GERMANY, "%,d", n); }
     /** Calendar year of a season, which Brasfoot numbers from 1. */
     public static int year(int season) { return c.a.SR.bb().get(Calendar.YEAR) + season - c.a.SR.H(); }
     /** "9 milhões 714 mil" */

@@ -19,6 +19,7 @@ final class Flex implements LayoutManager2 {
         Dimension d = new Dimension(c.getPreferredSize());
         Object w = mark(c, WIDTH), h = mark(c, HEIGHT);
         if (w instanceof Integer) d.width = (Integer) w;
+        else if (c instanceof JLabel && ((JLabel) c).getText() != null && !((JLabel) c).getText().startsWith("<html>")) d.width += Ui.painted(c, ((JLabel) c).getText()) - c.getFontMetrics(c.getFont()).stringWidth(((JLabel) c).getText());
         if (c instanceof Flowing) d.height = ((Flowing) c).heightFor(width > 0 ? width : d.width);
         if (h instanceof Integer) d.height = (Integer) h;
         return d;

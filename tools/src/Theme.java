@@ -101,6 +101,8 @@ public final class Theme {
         });
     }
 
+    /** The same color, seen through: 255 is solid. */
+    public static Color tint(Color c, int alpha) { return new Color(c.getRed(), c.getGreen(), c.getBlue(), alpha); }
     public static double contrast(Color a, Color b) {
         double x = luminance(a), y = luminance(b);
         return (Math.max(x, y) + .05) / (Math.min(x, y) + .05);

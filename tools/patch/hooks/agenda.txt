@@ -1,0 +1,3 @@
+# Proposing a friendly answers inside the page instead of opening message boxes.
+a/h mL()V replace AgendaFriendlies.propose
+a/d mL()V replace AgendaFriendlies.propose

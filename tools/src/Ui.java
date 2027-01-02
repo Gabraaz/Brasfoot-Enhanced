@@ -132,6 +132,19 @@ public final class Ui {
         if (smoothing instanceof Map) ((Graphics2D) g).addRenderingHints((Map<?, ?>) smoothing);
         com.formdev.flatlaf.ui.FlatUIUtils.drawString(owner, g, s, x, y);
     }
+    /** The text, or its beginning when there is no room for all of it. */
+    static String shorten(FontMetrics m, String s, int width) {
+        if (m.stringWidth(s) <= width) return s;
+        int n = s.length(); while (n > 0 && m.stringWidth(s.substring(0, n).trim() + "…") > width) n--;
+        return n == 0 ? "" : s.substring(0, n).trim() + "…";
+    }
+    /** How wide a text is painted: with the zoom of Windows, some letters take more room than their font says. */
+    static int painted(Component c, String s) {
+        int said = c.getFontMetrics(c.getFont()).stringWidth(s); GraphicsConfiguration screen = c.getGraphicsConfiguration(); if (screen == null) screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice().getDefaultConfiguration();
+        double zoom = screen.getDefaultTransform().getScaleX(); if (zoom == 1 || s.isEmpty()) return said;
+        java.awt.font.FontRenderContext real = new java.awt.font.FontRenderContext(java.awt.geom.AffineTransform.getScaleInstance(zoom, zoom), RenderingHints.VALUE_TEXT_ANTIALIAS_LCD_HRGB, RenderingHints.VALUE_FRACTIONALMETRICS_OFF);
+        return Math.max(said, (int) Math.ceil(c.getFont().getStringBounds(s, real).getWidth()));
+    }
     private static <T extends JLabel> T text(T l, int size, boolean strong, Color color) { l.setOpaque(false); l.setBorder(null); l.setFont(Theme.font(size, strong)); l.setForeground(color); l.setPreferredSize(null); l.setMaximumSize(null); l.setMinimumSize(null); l.setHorizontalAlignment(SwingConstants.LEADING); l.setIconTextGap(8); return l; }
     /** Name of a page. */
     public static JLabel title(String s) { return title(new JLabel(s)); }
@@ -176,10 +189,10 @@ public final class Ui {
         /** The width it asks for when nobody gives one. */
         public Paragraph hint(int width) { hint = width; return this; }
         private List<String> lines(int width) {
-            FontMetrics m = getFontMetrics(getFont()); List<String> out = new ArrayList<>();
+            List<String> out = new ArrayList<>();
             for (String block : text.split("\n", -1)) {
                 StringBuilder line = new StringBuilder();
-                for (String word : block.split(" ")) { if (line.length() > 0 && m.stringWidth(line + " " + word) > width) { out.add(line.toString()); line.setLength(0); } if (line.length() > 0) line.append(' '); line.append(word); }
+                for (String word : block.split(" ")) { if (line.length() > 0 && painted(this, line + " " + word) > width) { out.add(line.toString()); line.setLength(0); } if (line.length() > 0) line.append(' '); line.append(word); }
                 out.add(line.toString());
             }
             return out;
@@ -188,8 +201,8 @@ public final class Ui {
         @Override public int heightFor(int width) { Insets in = getInsets(); return lines(Math.max(40, width - in.left - in.right)).size() * lineHeight() + in.top + in.bottom; }
         @Override public Dimension getPreferredSize() {
             if (isPreferredSizeSet()) return super.getPreferredSize();
-            Insets in = getInsets(); FontMetrics m = getFontMetrics(getFont()); int w = 0, limit = getWidth() > 0 ? getWidth() - in.left - in.right : hint;
-            for (String l : lines(limit)) w = Math.max(w, m.stringWidth(l) + 1);
+            Insets in = getInsets(); int w = 0, limit = getWidth() > 0 ? getWidth() - in.left - in.right : hint;
+            for (String l : lines(limit)) w = Math.max(w, painted(this, l) + 1);
             return new Dimension(Math.min(w, limit) + in.left + in.right, heightFor(limit + in.left + in.right));
         }
         @Override public Dimension getMinimumSize() { return new Dimension(40, lineHeight()); }
@@ -204,11 +217,12 @@ public final class Ui {
 
     private static <T extends AbstractButton> T button(T b, String style, String text, String icon) {
         if (text != null) b.setText(text);
+        // A border that already has a style would pass it on to every other button.
+        b.putClientProperty("FlatLaf.styleClass", null); b.putClientProperty("JButton.buttonType", "quiet".equals(style) ? "borderless" : null); b.setBorder(null); b.updateUI();
         b.setOpaque(false); b.setForeground(UIManager.getColor("Button.foreground")); b.setBackground(UIManager.getColor("Button.background")); b.setFont(Theme.font(Theme.CONTROL, true)); b.setContentAreaFilled(true); b.setBorderPainted(true); b.setFocusPainted(true); b.setRolloverEnabled(true);
         b.setRolloverIcon(null); b.setPressedIcon(null); b.setDisabledIcon(null); b.setSelectedIcon(null); b.setPreferredSize(null); b.setMinimumSize(null); b.setMaximumSize(null); b.setHorizontalTextPosition(SwingConstants.TRAILING); b.setVerticalTextPosition(SwingConstants.CENTER); b.setHorizontalAlignment(SwingConstants.CENTER); b.setIconTextGap(8);
         b.setMargin(UIManager.getInsets("Button.margin")); b.setFocusable(true); b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        b.setBorder(UIManager.getBorder("Button.border"));
-        b.putClientProperty("JButton.buttonType", "quiet".equals(style) ? "borderless" : null); b.putClientProperty("FlatLaf.styleClass", null); b.putClientProperty("FlatLaf.styleClass", "quiet".equals(style) ? null : style);
+        b.putClientProperty("FlatLaf.styleClass", "quiet".equals(style) ? null : style);
         b.setIcon(icon == null ? null : Icons.of(icon, 17));
         return b;
     }
@@ -258,12 +272,12 @@ public final class Ui {
                     if (!underline) { a.setColor(isSelected() ? Theme.SELECTED : over ? Theme.RAISED_HOVER : Theme.RAISED); a.fill(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), 10, 10)); }
                     else if (isSelected() || over) { a.setColor(isSelected() ? Theme.ACCENT : Theme.LINE); a.fill(new RoundRectangle2D.Double(0, getHeight() - 3, getWidth(), 3, 3, 3)); }
                     if (isFocusOwner()) { a.setColor(Theme.ACCENT); a.draw(underline ? new RoundRectangle2D.Double(0, 6, getWidth() - 1, getHeight() - 14, 6, 6) : new RoundRectangle2D.Double(1, 1, getWidth() - 3, getHeight() - 3, 10, 10)); }
-                    a.setFont(getFont()); FontMetrics m = a.getFontMetrics(); Icon i = getIcon(); int w = m.stringWidth(getText()) + (i == null ? 0 : i.getIconWidth() + 7), x = (getWidth() - w) / 2;
+                    a.setFont(getFont()); FontMetrics m = a.getFontMetrics(); Icon i = getIcon(); int w = painted(this, getText()) + (i == null ? 0 : i.getIconWidth() + 7), x = (getWidth() - w) / 2;
                     if (i != null) { i.paintIcon(this, a, x, (getHeight() - i.getIconHeight()) / 2); x += i.getIconWidth() + 7; }
                     a.dispose(); g.setFont(getFont()); g.setColor(getForeground()); write(this, g, getText(), x, (getHeight() - m.getHeight()) / 2 + m.getAscent());
                 }
                 @Override public Color getForeground() { return !isEnabled() ? Theme.FAINT : isSelected() ? Theme.TEXT : Theme.MUTED; }
-                @Override public Dimension getPreferredSize() { Icon i = getIcon(); return new Dimension(getFontMetrics(getFont()).stringWidth(getText()) + (i == null ? 0 : i.getIconWidth() + 7) + (underline ? 0 : 26), underline ? 40 : 34); }
+                @Override public Dimension getPreferredSize() { Icon i = getIcon(); return new Dimension(painted(this, getText()) + (i == null ? 0 : i.getIconWidth() + 7) + (underline ? 0 : 26), underline ? 40 : 34); }
             };
             b.setFont(Theme.font(Theme.CONTROL, true)); b.setOpaque(false); b.setContentAreaFilled(false); b.setBorder(null); b.setRolloverEnabled(true); b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             if (icon != null) b.setIcon(Icons.of(icon, 16));
@@ -307,7 +321,7 @@ public final class Ui {
     }
     /** A short label over a tint of its color. */
     public static JLabel chip(String text, Color color) {
-        JLabel l = new JLabel(text) { @Override protected void paintComponent(Graphics g) { Graphics2D a = Icons.smooth(g); Color c = getForeground(); a.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), 34)); a.fill(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), getHeight(), getHeight())); a.dispose(); super.paintComponent(g); } };
+        JLabel l = new JLabel(text) { @Override protected void paintComponent(Graphics g) { Graphics2D a = Icons.smooth(g); a.setColor(Theme.tint(getForeground(), 34)); a.fill(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), getHeight(), getHeight())); a.dispose(); super.paintComponent(g); } };
         l.setFont(Theme.font(Theme.CAPTION, true)); l.setForeground(color); l.setBorder(BorderFactory.createEmptyBorder(3, 10, 4, 10)); return l;
     }
     /** The name of a value above the value itself. */
