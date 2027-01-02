@@ -115,7 +115,7 @@ Os ícones são do projeto Lucide, guardados em `tools/resources/icons.txt` como
 
 - `ScreenRules`: todo pedido de cor, letra, borda, ícone ou janela passa pelo mod (`setBackground` vira `Theme.setBackground`, e assim por diante). A montagem para se o número de trocas mudar, sinal de que o jogo ou uma regra mudou.
 - `Hooks`: chama um método do mod no começo ou no fim de um método do jogo. A lista está em `tools/patch/hooks`, uma por linha: `a/eg qA()V end MainDashboard.refreshRoster`.
-- As trocas de tela sem espera e as correções do começo de carreira, explicadas abaixo.
+- As trocas de tela sem espera e as correções do começo de carreira, explicadas nesta página.
 
 A tela antiga não pode aparecer nem por um instante. Por isso tudo é montado antes do primeiro desenho, nunca depois com um temporizador.
 

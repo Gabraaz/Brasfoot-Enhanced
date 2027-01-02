@@ -1,5 +1,29 @@
 # Histórico de mudanças
 
+## 2.0.0 (02/01/2027)
+
+O jogo inteiro foi redesenhado e agora tem um visual só. As telas antigas do Brasfoot não aparecem mais.
+
+**Novo**
+- **Uma janela só:** tudo abre dentro da janela principal, com um menu no alto. Esc fecha a tela em que você está.
+- **Menu inicial:** "Continuar" abre direto a sua última carreira.
+- **Calendário:** mostra o mês inteiro, com o adversário e o resultado em cada dia. Clique num dia para ver o jogo, a súmula ou marcar um amistoso.
+- **Amistosos:** escolha a data e veja na hora quem aceita, quem recusa e quanto cada time cobra.
+- **Procura:** a lista muda enquanto você digita ou mexe nos filtros.
+- **Escalação:** arraste os jogadores no campo para trocar. Enter começa a partida.
+- **Partida:** placar grande, lances, números e energia na mesma tela. Dá para pausar, e a velocidade muda pelos botões ou pelas teclas F1 a F6.
+- **Tabelas:** jogos de cada rodada ao lado da classificação e chaves do mata-mata.
+- **Resultados e fim de temporada:** classificação e destaques da rodada, e um resumo do seu ano.
+- **Seleção:** convocação com filtros, arrastar e soltar e "Desfazer".
+- **Editor de times:** a busca encontra times e jogadores enquanto você digita.
+
+**Corrigido**
+- Textos que não dava para ler, como os nomes pretos no fundo preto da Procura.
+- O Editor trocava, sem avisar, a idade de quem tinha uma idade fora do comum.
+- No Editor, transferir o último jogador de um time parava no meio, antes de gravar.
+- As opções de cor do placar e de mandante em negrito voltaram a funcionar.
+- Com 30 a 34 jogadores no elenco, toda compra era recusada. O limite agora é 35, como no resto do jogo.
+
 ## 1.2.2 (01/01/2027)
 
 **Corrigido**
