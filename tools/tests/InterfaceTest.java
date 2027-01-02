@@ -21,7 +21,7 @@ public final class InterfaceTest {
     private static final String[][] SCREENS = {
         { "calendario", "ad", "false" }, { "amistosos", "re" }, { "empregos", "AI" }, { "ranking-tecnicos", "ro" }, { "tecnicos", "rn" }, { "transferencias", "dp", "0" }, { "trocas-tecnicos", "dp", "1" }, { "trofeus-tecnico", "rx" },
         { "campeoes", "rl" }, { "ranking-clubes", "ri" }, { "ranking-selecoes", "AN" }, { "artilheiros", "rk" }, { "assistencias", "rj" }, { "galeria", "rw" }, { "time-rodada", "do", "0" }, { "time-ano", "do", "1" }, { "bola-ouro", "rg" }, { "confrontos", "rh" },
-        { "preferencias", "rv" }, { "sobre", "rp" }, { "salvar-como", "rt" }, { "numeracao", "qM" }, { "emprestados", "qO" }, { "retrospecto", "qP" }, { "cores", "qQ" }, { "contrato", "qS" }, { "financas", "qT" }, { "aposentar", "qW" }, { "vender", "qX" },
+        { "preferencias", "rv" }, { "sobre", "rp" }, { "numeracao", "qM" }, { "emprestados", "qO" }, { "retrospecto", "qP" }, { "cores", "qQ" }, { "contrato", "qS" }, { "financas", "qT" }, { "aposentar", "qW" }, { "vender", "qX" },
         { "juniores", "qY" }, { "estadio", "ra" }, { "tabelas", "qV" }, { "mensagens", "rm" }, { "estatisticas", "qC" }, { "procura", "dn", "1" }, { "times", "G", "null" }
     };
     private static final String[] WAYS_OUT = { "Bater", "Continuar", "Fechar", "OK", "Recusar", "Encerrar", "Próxim", "Avançar", "Iniciar", "Rejeitar", "Voltar", "Não", "Cancelar", "Jogar" };

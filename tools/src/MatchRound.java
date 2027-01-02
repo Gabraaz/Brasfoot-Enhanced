@@ -103,8 +103,9 @@ final class MatchRound {
         detail.removeAll(); JComponent events = Ui.sheet(Ui.heading("Lances"), Ui.scrollColumn(feed)), figures = Ui.card(0, numbers);
         if (wide) { detail.add(Ui.width(Ui.grow(Ui.align(teams[0], "fill"), 0), 240)); detail.add(Ui.grow(Ui.align(Ui.col(16, Ui.grow(events), figures), "fill"))); detail.add(Ui.width(Ui.grow(Ui.align(teams[1], "fill"), 0), 240)); }
         else {
-            JComponent lineups = Ui.row(12, Ui.grow(Ui.width(Ui.align(teams[0], "fill"), 0)), Ui.grow(Ui.width(Ui.align(teams[1], "fill"), 0))), shown = tab == 0 ? Ui.grow(events) : tab == 1 ? figures : Ui.grow(lineups);
-            detail.add(Ui.grow(Ui.align(Ui.col(10, Ui.row(0, Ui.choices(tab, n -> { tab = n; arrangeDetail(); }, "Lances", "Números", "Escalações")), shown), "fill")));
+            JComponent[] pages = { Ui.grow(events), figures, Ui.grow(Ui.row(12, Ui.grow(Ui.width(Ui.align(teams[0], "fill"), 0)), Ui.grow(Ui.width(Ui.align(teams[1], "fill"), 0)))) };
+            java.util.function.Consumer<Integer> show = n -> { tab = n; for (int i = 0; i < pages.length; i++) pages[i].setVisible(i == n); detail.revalidate(); detail.repaint(); }; show.accept(tab);
+            detail.add(Ui.grow(Ui.align(Ui.col(10, Ui.row(0, Ui.choices(tab, show, "Lances", "Números", "Escalações")), pages[0], pages[1], pages[2]), "fill")));
         }
         detail.revalidate(); detail.repaint();
     }

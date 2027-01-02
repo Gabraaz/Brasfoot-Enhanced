@@ -1033,7 +1033,7 @@ final class AwardScreens {
                 lbl.setFont(Theme.font(Theme.BODY, rank <= 3 || isMine));
                 lbl.setForeground(isMine ? Theme.ACCENT : rank == 1 ? Theme.WARNING : rank <= 3 ? Theme.TEXT : Theme.MUTED);
             }))
-            .grow(1, "Técnico", 180, null).with(cell((tbl, val, row, col, lbl) -> {
+            .grow(1, "Técnico", 160, null).with(cell((tbl, val, row, col, lbl) -> {
                 if (!(val instanceof best.al)) return;
                 best.al coach = (best.al) val;
                 boolean isMine = coach == mine || isHumanCoach(coach);
@@ -1041,7 +1041,7 @@ final class AwardScreens {
                 lbl.setFont(Theme.font(Theme.BODY, isMine || tbl.convertRowIndexToModel(row) == 0));
                 if (isMine) lbl.setForeground(Theme.ACCENT);
             }))
-            .grow(2, "Clube atual", 170, null).with(cell((tbl, val, row, col, lbl) -> {
+            .grow(2, "Clube atual", 200, null).with(cell((tbl, val, row, col, lbl) -> {
                 if (!(val instanceof best.al)) return;
                 best.al coach = (best.al) val;
                 best.ah club = coach.fg();

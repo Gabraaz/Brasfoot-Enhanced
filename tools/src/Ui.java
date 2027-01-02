@@ -402,16 +402,15 @@ public final class Ui {
         synchronized (PICTURES) { if (!PICTURES.containsKey(name)) try { PICTURES.put(name, ImageIO.read(Ui.class.getResource("img/" + name + ".jpg"))); } catch (Exception missing) { PICTURES.put(name, null); } return PICTURES.get(name); }
     }
     /** A panel with a picture behind its content, cropped to cover it and darkened where the text goes: "left", "bottom", "all" or "none". */
-    public static JPanel stage(String picture, String shade, LayoutManager layout) {
-        JPanel p = new JPanel(layout) {
-            private BufferedImage ready; private String shown;
-            @Override protected void paintComponent(Graphics g) {
-                if (getWidth() <= 0 || getHeight() <= 0) return;
-                if (ready == null || ready.getWidth() != getWidth() || ready.getHeight() != getHeight() || !picture.equals(shown)) { ready = cover(picture(picture), getWidth(), getHeight(), shade); shown = picture; }
-                g.drawImage(ready, 0, 0, null);
-            }
-        };
-        p.setBackground(Theme.BG); return p;
+    public static JPanel stage(String picture, String shade, LayoutManager layout) { return new Photo(picture, shade, layout); }
+    static final class Photo extends JPanel {
+        private final String picture, shade; private BufferedImage ready;
+        private Photo(String picture, String shade, LayoutManager layout) { super(layout); this.picture = picture; this.shade = shade; setBackground(Theme.BG); }
+        @Override protected void paintComponent(Graphics g) {
+            if (getWidth() <= 0 || getHeight() <= 0) return;
+            if (ready == null || ready.getWidth() != getWidth() || ready.getHeight() != getHeight()) ready = cover(picture(picture), getWidth(), getHeight(), shade);
+            g.drawImage(ready, 0, 0, null);
+        }
     }
     private static BufferedImage backdrop;
     /** The stadium at night behind the screens that take the whole window. It is kept, because they follow one another. */

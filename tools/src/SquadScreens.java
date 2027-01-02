@@ -1467,9 +1467,9 @@ final class SquadScreens {
                 daysLeft <= 0 ? Theme.DANGER : daysLeft < 31 ? Theme.WARNING : Theme.TEXT);
             midCard = Ui.card(10,
                 Ui.row(8, Ui.heading("Situação no clube"), Ui.fill(), Ui.size(Ui.muted("Sem jogos na temporada"), Theme.CAPTION, false)),
-                Ui.grid(3, 8, 0,
-                    Ui.stat("Valor", Ui.strong(player == null ? "-" : Game.shortMoney(player.fk()))),
-                    Ui.stat("Salário", Ui.strong(player == null ? "-" : Game.money(player.fj()))),
+                Ui.row(8,
+                    Ui.grow(Ui.stat("Valor", Ui.strong(player == null ? "-" : Game.shortMoney(player.fk())))),
+                    Ui.grow(Ui.stat("Salário", Ui.strong(player == null ? "-" : Game.money(player.fj())))),
                     Ui.stat("Contrato até", untilLbl)));
         }
 

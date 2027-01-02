@@ -108,7 +108,7 @@ final class CareerSetup {
                 public void intervalAdded(ListDataEvent e) { later(); } public void intervalRemoved(ListDataEvent e) { later(); } public void contentsChanged(ListDataEvent e) { later(); }
                 private void later() { if (waiting[0]) return; waiting[0] = true; SwingUtilities.invokeLater(() -> { waiting[0] = false; fill(); }); }
             };
-            for (JComboBox<?> list : lists) list.getModel().addListDataListener(changed);
+            for (JComboBox<?> list : lists) { list.getModel().addListDataListener(changed); list.getParent().setVisible(false); }
             chosen.addPropertyChangeListener("text", e -> show()); random.addActionListener(e -> SwingUtilities.invokeLater(this::show));
             // Written right after a coach was accepted, when his name and his team are still in place.
             native_.addPropertyChangeListener("text", e -> { coaches.add(name.getText().trim() + (random.isSelected() ? ", time aleatório" : ", " + chosen.getText())); coaches(); });

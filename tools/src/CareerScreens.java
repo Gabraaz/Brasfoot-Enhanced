@@ -46,6 +46,7 @@ final class CareerScreens {
         JPanel list = Ui.col(4); for (Entry e : menu) { list.add(e); if (e.lead) list.add(Ui.space(1, 10)); }
         JLabel name = new JLabel("Brasfoot"), edition = Ui.color(Ui.size(Ui.heading("Enhanced"), Theme.NUMBER, true), Theme.ACCENT); name.setFont(new Font("Segoe UI Black", Font.PLAIN, 72)); name.setForeground(Theme.TEXT);
         Ui.size(Ui.muted(unregistered), Theme.BODY, false); unregistered.setHorizontalAlignment(SwingConstants.LEFT);
+        fresh.getParent().setVisible(false); // The old panel, whose labels became the lines above.
         photo.removeAll(); photo.add(Ui.col(0, Ui.grow(Ui.space(1, 1)), name, Ui.pad(Ui.row(0, edition), 0, 5, 0, 0), 44, list, Ui.grow(Ui.space(1, 1), 1.2), unregistered)); photo.revalidate(); photo.repaint();
         return menu.get(0);
     }

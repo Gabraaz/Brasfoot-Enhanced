@@ -86,19 +86,20 @@ final class Audit {
     }
     /** Buttons of the main screen that became entries of the navigation bar. */
     static final Set<String> NAV = new HashSet<>(Arrays.asList("HR", "afl", "HS", "HV", "HW", "Ib", "Id", "yY", "Ia", "HZ", "HX", "zb"));
-    /** Large areas still painted with the light colors of the old look. */
+    /** Large areas still painted with the light colors of the old look. A photo may have them. */
     void light() {
-        int w = image.getWidth(), h = image.getHeight(), step = 8, bad = 0; Rectangle where = null;
-        for (int y = 0; y + step < h; y += step) for (int x = 0; x + step < w; x += step) { boolean all = true; for (int k = 0; k < step && all; k += 3) for (int j = 0; j < step && all; j += 3) all = bright(image.getRGB(x + j, y + k)); if (all) { bad++; Rectangle r = new Rectangle(x, y, step, step); where = where == null ? r : where.union(r); } }
+        int w = image.getWidth(), h = image.getHeight(), step = 8, bad = 0; Rectangle where = null; List<Rectangle> photos = new ArrayList<>(); photos(origin, photos);
+        for (int y = 0; y + step < h; y += step) for (int x = 0; x + step < w; x += step) { boolean all = true; for (int k = 0; k < step && all; k += 3) for (int j = 0; j < step && all; j += 3) all = bright(image.getRGB(x + j, y + k)); int left = x, top = y; if (all && photos.stream().noneMatch(r -> r.contains(left, top))) { bad++; Rectangle r = new Rectangle(x, y, step, step); where = where == null ? r : where.union(r); } }
         if (bad * step * step > 2600) problems.add("FUNDO CLARO | " + bad * step * step + " pontos | em " + where);
     }
+    private void photos(Component c, List<Rectangle> found) { if (!c.isVisible()) return; if (c instanceof Ui.Photo) found.add(SwingUtilities.convertRectangle(c, new Rectangle(c.getSize()), origin)); if (c instanceof Container) for (Component x : ((Container) c).getComponents()) photos(x, found); }
     /** Controls of the native screen that work but are nowhere to be seen. */
     void lost(Object screen, Component root) {
         Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<>());
         for (Map.Entry<Object, String> e : names.entrySet()) {
             Object o = e.getKey(); if (!(o instanceof JComponent) || !seen.add(o) || screen.getClass().getName().equals("a.eg") && NAV.contains(e.getValue())) continue; JComponent c = (JComponent) o; if (!c.isVisible() || c instanceof JPopupMenu || c instanceof JMenuItem) continue;
             boolean acts = c instanceof AbstractButton && (((AbstractButton) c).getActionListeners().length > 0 || mouse(c)) || c instanceof JTextComponent && ((JTextComponent) c).isEditable() || c instanceof JComboBox && ((JComboBox<?>) c).getItemCount() > 0 || c instanceof JSpinner || c instanceof JSlider || c instanceof JTable && ((JTable) c).getModel().getClass() != DefaultTableModel.class || c instanceof JTree || c instanceof JLabel && mouse(c);
-            if (!acts || SwingUtilities.isDescendingFrom(c, root)) continue; boolean hidden = false; for (Container p = c.getParent(); p != null; p = p.getParent()) if (!p.isVisible()) hidden = true; if (hidden) continue;
+            if (!acts || SwingUtilities.isDescendingFrom(c, SwingUtilities.getRootPane(root))) continue; boolean hidden = false; for (Container p = c.getParent(); p != null; p = p.getParent()) if (!p.isVisible()) hidden = true; if (hidden) continue;
             String tip = c.getToolTipText(); Icon i = c instanceof JLabel ? ((JLabel) c).getIcon() : c instanceof AbstractButton ? ((AbstractButton) c).getIcon() : null; problems.add("PERDIDO | " + name(c) + (tip == null ? "" : " dica='" + tip + "'") + (i == null ? "" : " com icone") + " | existe na tela do jogo e nao aparece na nova");
         }
     }
