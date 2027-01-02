@@ -1,7 +1,6 @@
 package mods;
 
 import java.awt.event.*;
-import java.text.Normalizer;
 import java.util.*;
 import javax.swing.*;
 import javax.swing.Timer;
@@ -24,9 +23,9 @@ final class MarketScreens {
         Ui.<JTextField>field(f, "uf").setVisible(false);
         Map<Object, String> names = new IdentityHashMap<>();
         Runnable refine = () -> {
-            String wanted = simple(name.getText().trim()); @SuppressWarnings("unchecked") TableRowSorter<TableModel> order = (TableRowSorter<TableModel>) table.getRowSorter();
+            String wanted = Ui.simple(name.getText().trim()); @SuppressWarnings("unchecked") TableRowSorter<TableModel> order = (TableRowSorter<TableModel>) table.getRowSorter();
             order.setRowFilter(wanted.isEmpty() ? null : new RowFilter<TableModel, Integer>() {
-                @Override public boolean include(Entry<? extends TableModel, ? extends Integer> row) { Object p = row.getValue(0); return names.computeIfAbsent(p, k -> simple(((best.F) k).getNome())).contains(wanted); }
+                @Override public boolean include(Entry<? extends TableModel, ? extends Integer> row) { Object p = row.getValue(0); return names.computeIfAbsent(p, k -> Ui.simple(((best.F) k).getNome())).contains(wanted); }
             });
             int n = table.getRowCount(); found.setText(n == 1 ? "1 jogador" : String.format(Locale.GERMANY, "%,d jogadores", n));
             if (n > 0) { table.setRowSelectionInterval(0, 0); table.scrollRectToVisible(table.getCellRect(0, 0, true)); }
@@ -37,7 +36,7 @@ final class MarketScreens {
             table.getRowSorter().setSortKeys(keys.isEmpty() ? Collections.singletonList(new RowSorter.SortKey(skills ? 13 : 5, SortOrder.ASCENDING)) : keys); refine.run();
         };
         Timer soon = new Timer(140, e -> search.run()); soon.setRepeats(false);
-        name.getDocument().addDocumentListener(new DocumentListener() { public void insertUpdate(DocumentEvent e) { refine.run(); } public void removeUpdate(DocumentEvent e) { refine.run(); } public void changedUpdate(DocumentEvent e) {} });
+        Ui.typed(name, refine);
         reset.addActionListener(e -> { name.setText(""); name.requestFocusInWindow(); });
 
         JPanel filters = Ui.col(14, Ui.labeled("Nome", name), Ui.grid(2, 10, 0, pick(f, "Posição", "Nq", soon), pick(f, "Lado", "Qx", soon)));
@@ -59,7 +58,6 @@ final class MarketScreens {
             Ui.grow(Ui.align(Ui.sheet(Ui.row(12, Ui.heading("Jogadores"), found, Ui.fill(), club), list), "fill"))));
         search.run();
     }
-    private static String simple(String s) { return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT); }
     private static JPanel pick(Object from, String name, String field, Timer soon) { JComboBox<?> c = Ui.input(Ui.<JComboBox<?>>field(from, field)); c.addActionListener(e -> soon.restart()); return Ui.labeled(name, c); }
     private static JPanel range(Object from, String name, String slider, String value, Timer soon) { components.aa r = Ui.range(Ui.field(from, slider)); r.addChangeListener(e -> soon.restart()); return Ui.labeled(name, Ui.size(Ui.strong(Ui.<JLabel>field(from, value)), Theme.BODY, true), r); }
     private static JCheckBox check(Object from, String field, String name, Timer soon) { JCheckBox c = Ui.option(Ui.<JCheckBox>field(from, field), name); c.addActionListener(e -> soon.restart()); return c; }

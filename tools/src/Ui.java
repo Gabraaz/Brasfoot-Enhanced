@@ -5,11 +5,16 @@ import java.awt.event.*;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.lang.reflect.Field;
+import java.text.Normalizer;
 import java.util.*;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.IntSupplier;
+import java.util.function.Supplier;
 import javax.imageio.ImageIO;
 import javax.swing.*;
+import javax.swing.event.*;
+import javax.swing.text.DefaultFormatter;
 import javax.swing.text.JTextComponent;
 
 /**
@@ -182,12 +187,13 @@ public final class Ui {
         return html.replaceAll("\\s*\\n\\s*", " ").replaceAll("(?i)<br\\s*/?>|</p>", "\n").replaceAll("<[^>]*>", "").replace("&nbsp;", " ").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replaceAll("[ \\t]+", " ").replaceAll(" ?\\n ?", "\n").trim();
     }
     public static final class Paragraph extends JComponent implements Flex.Flowing {
-        private String text; private int hint = 420;
+        private String text; private int hint = 420; private boolean centered;
         Paragraph(String text) { this.text = text == null ? "" : text; setFont(Theme.font(Theme.CONTROL, false)); setForeground(Theme.MUTED); }
         public String getText() { return text; }
         public void setText(String s) { text = s == null ? "" : s; getAccessibleContext(); revalidate(); repaint(); }
         /** The width it asks for when nobody gives one. */
         public Paragraph hint(int width) { hint = width; return this; }
+        public Paragraph centered() { centered = true; return this; }
         private List<String> lines(int width) {
             List<String> out = new ArrayList<>();
             for (String block : text.split("\n", -1)) {
@@ -209,7 +215,8 @@ public final class Ui {
         @Override public void setBounds(int x, int y, int w, int h) { boolean wider = w != getWidth(); super.setBounds(x, y, w, h); if (wider && heightFor(w) != h) SwingUtilities.invokeLater(this::revalidate); }
         @Override protected void paintComponent(Graphics g) {
             g.setFont(getFont()); g.setColor(getForeground()); Insets in = getInsets(); FontMetrics m = g.getFontMetrics(); int y = in.top + (lineHeight() - m.getHeight()) / 2 + m.getAscent();
-            for (String l : lines(Math.max(40, getWidth() - in.left - in.right))) { write(this, g, l, in.left, y); y += lineHeight(); }
+            int width = Math.max(40, getWidth() - in.left - in.right);
+            for (String l : lines(width)) { write(this, g, l, in.left + (centered ? Math.max(0, (width - painted(this, l)) / 2) : 0), y); y += lineHeight(); }
         }
     }
 
@@ -237,6 +244,8 @@ public final class Ui {
     public static <T extends AbstractButton> T iconButton(T b, String icon, String hint) {
         button(b, "quiet", "", icon); b.setIcon(Icons.of(icon, 19)); b.setMargin(new Insets(4, 8, 4, 8)); b.setToolTipText(hint); b.getAccessibleContext().setAccessibleName(hint); return width(height(b, 36), 36);
     }
+    /** A small button that only fills a field with a usual value. */
+    public static JButton preset(String text, Runnable action) { JButton b = compact(button(text, null, action)); b.setFont(Theme.font(Theme.CAPTION, true)); return b; }
     public static JButton button(String text, String icon, Runnable action) { JButton b = secondary(new JButton(), text, icon); b.addActionListener(e -> action.run()); return b; }
     public static JButton primaryButton(String text, String icon, Runnable action) { JButton b = primary(new JButton(), text, icon); b.addActionListener(e -> action.run()); return b; }
     /** Gives a native text field, combo box or spinner the look of the theme. */
@@ -244,9 +253,22 @@ public final class Ui {
         c.setFont(Theme.font(Theme.CONTROL, false)); c.setForeground(Theme.TEXT); c.setBackground(Theme.FIELD); c.setOpaque(c instanceof JComboBox || c instanceof JSpinner); c.setPreferredSize(null); c.setMinimumSize(null); c.setMaximumSize(null);
         if (c instanceof JTextComponent) { JTextComponent t = (JTextComponent) c; t.setBorder(UIManager.getBorder("TextField.border")); t.setMargin(UIManager.getInsets("TextField.margin")); t.setCaretColor(Theme.ACCENT); t.setSelectionColor(Theme.SELECTED); t.setSelectedTextColor(Theme.TEXT); t.setDisabledTextColor(Theme.FAINT); }
         if (c instanceof JComboBox) { c.setBorder(UIManager.getBorder("ComboBox.border")); ((JComboBox<?>) c).setMaximumRowCount(14); }
-        if (c instanceof JSpinner) { c.setBorder(UIManager.getBorder("Spinner.border")); JComponent e = ((JSpinner) c).getEditor(); if (e instanceof JSpinner.DefaultEditor) { JTextField f = ((JSpinner.DefaultEditor) e).getTextField(); f.setForeground(Theme.TEXT); f.setBackground(Theme.FIELD); f.setFont(Theme.font(Theme.CONTROL, false)); f.setCaretColor(Theme.ACCENT); f.setHorizontalAlignment(SwingConstants.LEADING); } }
+        if (c instanceof JSpinner) { JSpinner s = (JSpinner) c; s.setBorder(UIManager.getBorder("Spinner.border")); editor(s); if (s.getClientProperty("mods.editor") == null) { s.putClientProperty("mods.editor", true); s.addPropertyChangeListener("editor", e -> editor(s)); } }
         return height(c, 36);
     }
+    /** The field of a spinner, which is another one after each new model. A valid number counts while it is typed, not only on leaving the field. */
+    private static void editor(JSpinner s) {
+        if (!(s.getEditor() instanceof JSpinner.DefaultEditor)) return;
+        JFormattedTextField f = ((JSpinner.DefaultEditor) s.getEditor()).getTextField();
+        f.setForeground(Theme.TEXT); f.setBackground(Theme.FIELD); f.setFont(Theme.font(Theme.CONTROL, false)); f.setCaretColor(Theme.ACCENT); f.setHorizontalAlignment(SwingConstants.LEADING);
+        if (f.getFormatter() instanceof DefaultFormatter) ((DefaultFormatter) f.getFormatter()).setCommitsOnValidEdit(true);
+    }
+    /** Runs after every change of the text, whoever makes it. */
+    public static void typed(JTextComponent c, Runnable action) {
+        c.getDocument().addDocumentListener(new DocumentListener() { @Override public void insertUpdate(DocumentEvent e) { action.run(); } @Override public void removeUpdate(DocumentEvent e) { action.run(); } @Override public void changedUpdate(DocumentEvent e) {} });
+    }
+    /** The form in which texts are compared in a search: no accents and no capitals. */
+    public static String simple(String s) { return s == null ? "" : Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT).trim(); }
     public static <T extends JTextComponent> T placeholder(T c, String text) { c.putClientProperty("JTextField.placeholderText", text); return c; }
     /** An input with its name above. */
     public static JPanel labeled(String name, JComponent input) { return col(6, muted(name), input); }
@@ -305,7 +327,7 @@ public final class Ui {
     public static JComponent table(JTable table) { return table(new JScrollPane(table), table); }
     /** What a list shows when there is nothing in it. */
     public static JPanel empty(String icon, String title, String hint) {
-        JLabel i = center(new JLabel(Icons.of(icon, 36, Theme.FAINT))); Paragraph p = paragraph(hint).hint(380); JPanel text = panel(new FlowLayout(FlowLayout.CENTER, 0, 0)); text.add(p);
+        JLabel i = center(new JLabel(Icons.of(icon, 36, Theme.FAINT))); Paragraph p = paragraph(hint).hint(380).centered(); JPanel text = panel(new FlowLayout(FlowLayout.CENTER, 0, 0)); text.add(p);
         JPanel in = col(8, i, 2, center(heading(title)), hint == null || hint.isEmpty() ? null : text), out = panel(new GridBagLayout()); out.add(in); return out;
     }
     /** Shows one of two components, depending on whether the table has rows. */
@@ -341,6 +363,17 @@ public final class Ui {
                 a.dispose();
             }
         }, 8);
+    }
+    /** A thin bar filled up to a percentage, which may change before a repaint, as may its color. */
+    public static JComponent bar(IntSupplier percent, Supplier<Color> tone) {
+        return height(new JComponent() {
+            @Override protected void paintComponent(Graphics g) {
+                Graphics2D a = Icons.smooth(g); int w = getWidth(), h = getHeight(), p = Math.max(0, Math.min(100, percent.getAsInt()));
+                a.setColor(Theme.LINE); a.fill(new RoundRectangle2D.Double(0, 0, w, h, h, h));
+                if (p > 0) { a.setColor(tone.get()); a.fill(new RoundRectangle2D.Double(0, 0, Math.max(h, w * p / 100d), h, h, h)); }
+                a.dispose();
+            }
+        }, 6);
     }
     public static Color level(int percent) { return percent >= 75 ? Theme.ACCENT : percent >= 45 ? Theme.WARNING : Theme.DANGER; }
     static void meter(JComponent owner, Graphics g, JProgressBar bar, int x, int y, int w, int h) {

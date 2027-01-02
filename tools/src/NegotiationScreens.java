@@ -86,8 +86,8 @@ final class NegotiationScreens {
         /** The amount, the same amount in words and shortcuts that only fill the field. */
         private JPanel field(String name, JSpinner input, int[] percents) {
             JLabel words = Ui.muted(""); ChangeListener read = e -> words.setText(Game.money(number(input))); input.addChangeListener(read); read.stateChanged(null);
-            quick = Ui.row(4); int top = ((Number) ((SpinnerNumberModel) input.getModel()).getMaximum()).intValue();
-            for (int n : percents) { String label = (n > 0 ? "+" : "") + n + "%"; quick.add(Ui.compact(Ui.quiet(Ui.button(label, null, () -> input.setValue((int) Math.max(1, Math.min(top, Math.round(number(input) * (1 + n / 100.0)))))), label, null))); }
+            quick = Ui.row(6); int top = ((Number) ((SpinnerNumberModel) input.getModel()).getMaximum()).intValue();
+            for (int n : percents) { String label = (n > 0 ? "+" : "") + n + "%"; quick.add(Ui.preset(label, () -> input.setValue((int) Math.max(1, Math.min(top, Math.round(number(input) * (1 + n / 100.0))))))); }
             quick.add(Ui.fill()); quick.add(Ui.compact(match)); match.setToolTipText("Usar o valor que o outro lado pediu"); match.setEnabled(counter > 0 && !ctx.listed);
             return Ui.col(6, Ui.labeled(name, words, input), quick);
         }

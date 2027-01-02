@@ -81,7 +81,7 @@ public final class View {
             JPanel head = Ui.col(0, Ui.height(top, 44));
             if (tabs != null) { head.add(Ui.pad(Ui.row(0, tabs), 2, 0, 0, 0)); head.add(Ui.line()); }
             JPanel page = Ui.panel(new BorderLayout());
-            page.add(Ui.pad(head, 14, 24, tabs == null ? 10 : 16, 18), BorderLayout.NORTH);
+            page.add(Ui.pad(head, 14, 24, tabs == null ? 10 : 16, closer == null ? 24 : 18), BorderLayout.NORTH);
             page.add(bodyPad == 0 ? body : Ui.pad(Ui.col(0, Ui.grow(body)), 0, bodyPad, 20, bodyPad));
             root.setLayout(new Middle(limit == 0 ? Integer.MAX_VALUE : limit + 48, true)); root.add(page);
             return root;

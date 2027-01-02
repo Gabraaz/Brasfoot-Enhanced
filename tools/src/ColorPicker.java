@@ -5,8 +5,6 @@ import java.awt.event.*;
 import java.awt.geom.*;
 import java.util.function.BiConsumer;
 import javax.swing.*;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 
 /** Choice of a color: a field of shades, a bar of hues, the usual colors of clubs and the code. */
 final class ColorPicker extends JPanel {
@@ -42,10 +40,7 @@ final class ColorPicker extends JPanel {
             }
         };
         compare.setToolTipText("À esquerda a cor atual, à direita a nova");
-        code.getDocument().addDocumentListener(new DocumentListener() {
-            void read() { String s = code.getText().trim().replace("#", ""); if (!writing && s.matches("[0-9a-fA-F]{6}")) { set(new Color(Integer.parseInt(s, 16)), false); } }
-            public void insertUpdate(DocumentEvent e) { read(); } public void removeUpdate(DocumentEvent e) { read(); } public void changedUpdate(DocumentEvent e) {}
-        });
+        Ui.typed(code, () -> { String s = code.getText().trim().replace("#", ""); if (!writing && s.matches("[0-9a-fA-F]{6}")) set(new Color(Integer.parseInt(s, 16)), false); });
         add(Ui.align(Ui.col(12, shades, hues), "start"));
         add(Ui.grow(Ui.align(Ui.col(14, Ui.height(compare, 44), Ui.labeled("Código", code), Ui.labeled("Cores comuns", usual)), "start")));
         set(current, true);

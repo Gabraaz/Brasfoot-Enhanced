@@ -79,6 +79,8 @@ public final class Nav extends JPanel {
         if (place != null && place[0] != null) page.putClientProperty("mods.place", place);
         return place != null && place[0] != null ? place : null;
     }
+    /** For a screen that is used by two entries: says which one it is showing. */
+    static void at(JComponent page, String nativeText) { page.putClientProperty("mods.place", new String[] { sectionOf(nativeText), nativeText }); }
     private static String sectionOf(String nativeText) { for (String[] s : SECTIONS) if (!s[3].isEmpty()) for (JMenuItem i : items(s)) if (nativeText.equals(i.getText())) return s[1]; return null; }
     private static List<JMenuItem> items(String[] section) {
         List<JMenuItem> all = new ArrayList<>();

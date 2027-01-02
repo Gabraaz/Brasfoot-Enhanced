@@ -3,7 +3,6 @@ package mods;
 import java.awt.*;
 import java.awt.event.*;
 import java.text.Collator;
-import java.text.Normalizer;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.List;
@@ -59,7 +58,7 @@ public final class AgendaFriendlies {
 
     private void build(View v) {
         Set<best.ah> offered = new LinkedHashSet<>(); leaves((TreeNode) Ui.<JTree>field(screen, "uw").getModel().getRoot(), offered); offered.remove(team); rivals.addAll(offered);
-        for (best.ah club : rivals) { forces.put(club, AgendaGames.force(club)); names.put(club, simple(club.getNome())); }
+        for (best.ah club : rivals) { forces.put(club, AgendaGames.force(club)); names.put(club, Ui.simple(club.getNome())); }
         forces.put(team, AgendaGames.force(team)); answers = new int[rivals.size()];
         // The tree and the choice of the venue are replaced by the table and by two buttons.
         Ui.<JTree>field(screen, "uw").setVisible(false); venue.setVisible(false); for (String old : new String[] { "uh", "a_", "us", "ur" }) Ui.<JLabel>field(screen, old).setVisible(false);
@@ -68,7 +67,7 @@ public final class AgendaFriendlies {
         dates.addActionListener(e -> { if (!filling && dates.getSelectedIndex() >= 0) { month.show(day()); changed(); } });
         region.addItem(national ? "Todos os continentes" : "Todos os países"); Set<String> regions = new TreeSet<>(Collator.getInstance(AgendaGames.BRAZIL)); for (best.ah club : rivals) regions.add(region(club)); for (String r : regions) region.addItem(r); region.setMaximumRowCount(16);
         region.addActionListener(e -> filter()); strength.addActionListener(e -> filter()); strength.setToolTipText("Comparada com a do seu time"); willing.addActionListener(e -> filter());
-        search.getDocument().addDocumentListener(new DocumentListener() { public void insertUpdate(DocumentEvent e) { filter(); } public void removeUpdate(DocumentEvent e) { filter(); } public void changedUpdate(DocumentEvent e) {} });
+        Ui.typed(search, this::filter);
         // From the search field the arrows walk through the list.
         for (int step : new int[] { -1, 1 }) search.registerKeyboardAction(e -> { int row = Math.max(0, Math.min(table.getRowCount() - 1, table.getSelectedRow() + step)); if (table.getRowCount() > 0) select(row); }, KeyStroke.getKeyStroke(step < 0 ? KeyEvent.VK_UP : KeyEvent.VK_DOWN, 0), JComponent.WHEN_FOCUSED);
 
@@ -91,7 +90,6 @@ public final class AgendaFriendlies {
         Object value = ((DefaultMutableTreeNode) node).getUserObject(); if (node.isLeaf() && value instanceof best.ah) all.add((best.ah) value);
         for (int i = 0; i < node.getChildCount(); i++) leaves(node.getChildAt(i), all);
     }
-    private static String simple(String s) { return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT); }
     private String region(best.ah club) { return national ? best.aq.aeH[club.gg()] : best.ac.bl(club.getPais()); }
 
     // ------------------------------------------------------------------ dates
@@ -160,7 +158,7 @@ public final class AgendaFriendlies {
         filter(); reply(null); show();
     }
     private void filter() {
-        String words = simple(search.getText().trim()), place = region.getSelectedIndex() <= 0 ? null : (String) region.getSelectedItem(); int how = strength.getSelectedIndex(), mine = forces.get(team); boolean only = willing.isSelected();
+        String words = Ui.simple(search.getText().trim()), place = region.getSelectedIndex() <= 0 ? null : (String) region.getSelectedItem(); int how = strength.getSelectedIndex(), mine = forces.get(team); boolean only = willing.isSelected();
         order.setRowFilter(new RowFilter<TableModel, Integer>() {
             @Override public boolean include(Entry<? extends TableModel, ? extends Integer> row) {
                 best.ah club = rivals.get(row.getIdentifier()); int gap = forces.get(club) - mine;

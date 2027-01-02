@@ -56,7 +56,7 @@ final class TableScreens {
     private static final int[] SLOTS = { 1, 9, 3, 5, 2, 11, 13, 14, 16, 22, 24 };
 
     private static void eleven(JComponent s, View v) {
-        boolean season = Ui.<Integer>field(s, "w") == 1; JComboBox<?> country = Ui.input(Ui.<JComboBox<?>>field(s, "ue")), division = Ui.input(Ui.<JComboBox<?>>field(s, "vv")), round = Ui.input(Ui.<JComboBox<?>>field(s, "MG"));
+        boolean season = Ui.<Integer>field(s, "w") == 1; Nav.at(s, season ? "Time do Ano" : "Time da Rodada"); JComboBox<?> country = Ui.input(Ui.<JComboBox<?>>field(s, "ue")), division = Ui.input(Ui.<JComboBox<?>>field(s, "vv")), round = Ui.input(Ui.<JComboBox<?>>field(s, "MG"));
         // The team of the current year only exists after the last round.
         if (season && round.getItemCount() > 1 && Ui.<f.B>field(s, "vu").zI().size() < round.getItemCount()) round.setSelectedIndex(round.getItemCount() - 2);
         List<?> slots = Ui.field(s, "AE"); JPanel list = Ui.col(0), body = Ui.panel(new BorderLayout());

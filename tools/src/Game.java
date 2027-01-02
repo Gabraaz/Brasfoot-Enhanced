@@ -80,7 +80,7 @@ public final class Game {
     /** "12.345" */
     static String number(long n) { return String.format(Locale.GERMANY, "%,d", n); }
     /** Calendar year of a season, which Brasfoot numbers from 1. */
-    public static int year(int season) { return c.a.SR.bb().get(Calendar.YEAR) + season - c.a.SR.H(); }
+    public static int year(int season) { return c.a.SR.iU() + season; }
     /** "9 milhões 714 mil" */
     public static String money(long amount) { return best.C.c(amount); }
     /** "9.7M" */
