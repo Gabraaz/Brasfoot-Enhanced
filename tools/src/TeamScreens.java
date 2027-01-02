@@ -156,7 +156,6 @@ final class TeamScreens {
 
         // ------------------------------------------------------------------ club card (right top)
 
-        JLabel colorBar = new JLabel();
         crest.setText("");
         Ui.center(crest);
         Ui.width(Ui.height(crest, 48), 48);
@@ -212,7 +211,7 @@ final class TeamScreens {
             Ui.pair("Estádio", stadiumVal),
             Ui.pair("Valor do elenco", squadVal),
             Ui.row(12, extraMoneyLabel, Ui.fill(), extraMoneyVal));
-        JPanel clubHead = Ui.row(10, colorBar, crest, Ui.grow(Ui.col(3,
+        JPanel clubHead = Ui.row(10, crest, Ui.grow(Ui.col(3,
             Ui.row(8, Ui.grow(clubName), ownChip),
             Ui.row(6, origin, Ui.muted("·"), reputation))));
         JPanel clubActions = Ui.col(6, Ui.grid(3, 6, 0, calBtn, junBtn, troBtn), Ui.grid(2, 6, 0, hisBtn, traBtn));
@@ -421,9 +420,6 @@ final class TeamScreens {
         Runnable syncClub = () -> {
             best.ah club = Ui.field(s, "uk");
             if (club == null) return;
-            Color primaryColor = club.kB() != null ? club.kB() : Theme.ACCENT;
-            Color secondaryColor = club.kC() != null ? club.kC() : Theme.LINE;
-            colorBar.setIcon(Icons.bar(primaryColor, secondaryColor));
             crest.setIcon(Game.crest(club, 48));
             clubName.setToolTipText(club.getNome());
             ownChip.setVisible(club == own);
@@ -712,7 +708,7 @@ final class TeamScreens {
                 .fixed("GC", "Gols", 54, "Gols na carreira").above(820)
                 .fixed("A", "Assist.", 58, "Assistências na temporada").above(940)
                 .fixed("Idade", "Idade", 52, "Idade")
-                .fixed("V", "Venda", 54, "À venda")
+                .fixed("V", "Venda", 62, "À venda")
                 .fixed("E", "Empr.", 54, "Disponível para empréstimo")
                 .apply();
         } else {
@@ -735,7 +731,7 @@ final class TeamScreens {
                 .fixed("GC", "Gols", 50, "Gols na carreira").above(980)
                 .fixed("A", "Assist.", 54, "Assistências na temporada").above(1160)
                 .fixed("Idade", "Idade", 48, "Idade")
-                .fixed("V", "Venda", 48, "À venda").above(680)
+                .fixed("V", "Venda", 62, "À venda").above(680)
                 .fixed("E", "Empr.", 48, "Disponível para empréstimo").above(740)
                 .apply();
         }

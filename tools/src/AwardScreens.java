@@ -143,7 +143,7 @@ final class AwardScreens {
                 emptyNoData.removeAll();
                 String hint = title.isEmpty()
                     ? "Os campeões aparecem aqui assim que a primeira edição terminar."
-                    : "Os campeões de " + title + " aparecem aqui assim que a primeira edição terminar.";
+                    : title + ": os campeões aparecem aqui assim que a primeira edição terminar.";
                 emptyNoData.add(Ui.empty("trophy", "Nenhum campeão registrado ainda", hint));
                 emptyNoData.revalidate(); emptyNoData.repaint();
                 applySearch.run();
