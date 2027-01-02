@@ -14,7 +14,6 @@ import java.util.function.Supplier;
 import javax.imageio.ImageIO;
 import javax.swing.*;
 import javax.swing.event.*;
-import javax.swing.text.DefaultFormatter;
 import javax.swing.text.JTextComponent;
 
 /**
@@ -261,7 +260,20 @@ public final class Ui {
         if (!(s.getEditor() instanceof JSpinner.DefaultEditor)) return;
         JFormattedTextField f = ((JSpinner.DefaultEditor) s.getEditor()).getTextField();
         f.setForeground(Theme.TEXT); f.setBackground(Theme.FIELD); f.setFont(Theme.font(Theme.CONTROL, false)); f.setCaretColor(Theme.ACCENT); f.setHorizontalAlignment(SwingConstants.LEADING);
-        if (f.getFormatter() instanceof DefaultFormatter) ((DefaultFormatter) f.getFormatter()).setCommitsOnValidEdit(true);
+        if (!(s.getModel() instanceof SpinnerNumberModel) || f.getClientProperty("mods.typed") != null) return;
+        f.putClientProperty("mods.typed", true); typed(f, () -> SwingUtilities.invokeLater(() -> count(s, f)));
+        // Swing leaves the caret before the first digit, and a new number normally replaces the old one.
+        f.addFocusListener(new FocusAdapter() { @Override public void focusGained(FocusEvent e) { SwingUtilities.invokeLater(f::selectAll); } });
+    }
+    /** Swing's own way (commitsOnValidEdit) sends the caret to the start after each key, so the digits come out in the wrong order, and lets a number that is too large turn into another one. */
+    private static void count(JSpinner s, JFormattedTextField f) {
+        String text = f.getText(), digits = text.replaceAll("\\D", ""); if (digits.isEmpty() || text.startsWith("-") || !(s.getValue() instanceof Integer)) return;
+        SpinnerNumberModel limits = (SpinnerNumberModel) s.getModel(); long least = limits.getMinimum() == null ? 0 : ((Number) limits.getMinimum()).longValue(), top = limits.getMaximum() == null ? Integer.MAX_VALUE : ((Number) limits.getMaximum()).longValue();
+        long number = digits.length() > 12 ? Long.MAX_VALUE : Long.parseLong(digits); Integer value = (int) Math.min(number, top);
+        if (number < least || number <= top && value.equals(s.getValue())) return;
+        int after = text.substring(f.getCaretPosition()).replaceAll("\\D", "").length(); f.setValue(value); text = f.getText(); int caret = text.length();
+        while (after > 0 && caret > 0) if (Character.isDigit(text.charAt(--caret))) after--;
+        f.setCaretPosition(caret);
     }
     /** Runs after every change of the text, whoever makes it. */
     public static void typed(JTextComponent c, Runnable action) {
