@@ -348,10 +348,11 @@ public final class Ui {
         CardLayout cards = new CardLayout(); JPanel p = panel(cards); p.add(full, "full"); p.add(empty, "empty");
         Runnable update = () -> cards.show(p, table.getRowCount() == 0 ? "empty" : "full");
         javax.swing.event.TableModelListener rows = e -> SwingUtilities.invokeLater(update);
-        table.getModel().addTableModelListener(rows); table.addPropertyChangeListener("model", e -> { table.getModel().addTableModelListener(rows); update.run(); });
+        // Showing a card lays it out at once, and Brasfoot may still be using the columns of a model it has just set.
+        table.getModel().addTableModelListener(rows); table.addPropertyChangeListener("model", e -> { table.getModel().addTableModelListener(rows); SwingUtilities.invokeLater(update); });
         javax.swing.event.RowSorterListener filter = e -> update.run();
         if (table.getRowSorter() != null) table.getRowSorter().addRowSorterListener(filter);
-        table.addPropertyChangeListener("rowSorter", e -> { if (table.getRowSorter() != null) table.getRowSorter().addRowSorterListener(filter); update.run(); });
+        table.addPropertyChangeListener("rowSorter", e -> { if (table.getRowSorter() != null) table.getRowSorter().addRowSorterListener(filter); SwingUtilities.invokeLater(update); });
         update.run(); return p;
     }
     /** A short label over a tint of its color. */
