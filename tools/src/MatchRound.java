@@ -4,7 +4,6 @@ import java.awt.*;
 import java.awt.event.KeyEvent;
 import java.util.*;
 import java.util.List;
-import java.util.function.Supplier;
 import javax.swing.*;
 import javax.swing.table.*;
 

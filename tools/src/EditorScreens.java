@@ -5,7 +5,6 @@ import java.awt.event.*;
 import java.awt.geom.RoundRectangle2D;
 import java.io.File;
 import java.util.*;
-import java.util.List;
 import java.util.function.*;
 import javax.swing.*;
 import javax.swing.table.*;

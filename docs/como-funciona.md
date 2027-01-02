@@ -39,7 +39,7 @@ O jogo anota em `erros.log`, na pasta dele, todo erro que não trata. Um botão 
 
 ## Transferências
 
-O módulo está em `NegotiationRules.java` (regras) e `TransferNegotiation.java` (telas).
+O módulo está em `NegotiationRules.java` (regras), `TransferNegotiation.java` (ligação com o jogo e pausa de 14 dias) e `NegotiationScreens.java` (telas).
 
 Entradas no jogo:
 
@@ -55,6 +55,7 @@ Comportamento implementado:
 
 - Mercado `a.iA`: Comprar quando à venda; Fazer Proposta nos demais casos. Mantém a verificação de registro para ofertas fora da lista.
 - Fluxos `a.cz` e `a.jm`: negociação de compra e de ofertas recebidas; os caminhos de empréstimo existentes são preservados.
+- Elenco de até 35 jogadores (`best.ah.lh()`, a regra do próprio jogo). Com o elenco cheio, a proposta fica desligada e a pausa de 14 dias não começa.
 - Quatro rodadas por etapa. Cada lado possui alvo, limite e paciência: contrapropostas cedem progressivamente quando a outra parte melhora a oferta, mas propostas fracas, repetidas ou abusivas podem encerrar a conversa.
 - Bloqueio de 14 dias pelo calendário da carreira, armazenado em `mods/negociacoes.properties` e isolado pelo nome estável do save.
 - Método nativo efetiva mudança de elenco e histórico; caixa dos clubes da IA é ajustado uma vez, pois o método original só contabiliza os humanos.
@@ -114,7 +115,7 @@ Os ícones são do projeto Lucide, guardados em `tools/resources/icons.txt` como
 `PatchTransfers` faz três tipos de troca nas classes do jogo:
 
 - `ScreenRules`: todo pedido de cor, letra, borda, ícone ou janela passa pelo mod (`setBackground` vira `Theme.setBackground`, e assim por diante). A montagem para se o número de trocas mudar, sinal de que o jogo ou uma regra mudou.
-- `Hooks`: chama um método do mod no começo ou no fim de um método do jogo. A lista está em `tools/patch/hooks`, uma por linha: `a/eg qA()V end MainDashboard.refreshRoster`.
+- `Hooks`: chama um método do mod no começo (`begin`), no fim (`end`) ou no lugar (`replace`) de um método do jogo. A lista está em `tools/patch/hooks`, uma por linha: `a/eg qA()V end MainDashboard.refreshRoster`.
 - As trocas de tela sem espera e as correções do começo de carreira, explicadas nesta página.
 
 A tela antiga não pode aparecer nem por um instante. Por isso tudo é montado antes do primeiro desenho, nunca depois com um temporizador.
