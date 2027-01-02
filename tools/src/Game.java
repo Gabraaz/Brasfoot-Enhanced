@@ -81,8 +81,8 @@ public final class Game {
     static String number(long n) { return String.format(Locale.GERMANY, "%,d", n); }
     /** Calendar year of a season, which Brasfoot numbers from 1. */
     public static int year(int season) { return c.a.SR.iU() + season; }
-    /** "9 milhões 714 mil" */
-    public static String money(long amount) { return best.C.c(amount); }
+    /** "9 milhões 714 mil". Brasfoot would write "1 mil" for 1.560, the salary of a junior. */
+    public static String money(long amount) { return amount > 0 && amount < 10000 && amount % 1000 != 0 ? number(amount) : best.C.c(amount); }
     /** "9.7M" */
     public static String shortMoney(long amount) { return best.C.a(amount, 0); }
 }

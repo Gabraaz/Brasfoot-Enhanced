@@ -59,8 +59,9 @@ public final class Shell {
         return chosen == 1 && options == JOptionPane.OK_CANCEL_OPTION ? JOptionPane.CANCEL_OPTION : chosen;
     }
     public static void showMessageDialog(Component parent, Object message, String title, int type) {
-        boolean bad = type == JOptionPane.ERROR_MESSAGE, care = type == JOptionPane.WARNING_MESSAGE;
-        ask(title == null || title.trim().isEmpty() ? bad || care ? "Atenção" : "Aviso" : title, String.valueOf(message), bad ? "circle-alert" : care ? "triangle-alert" : "info", bad ? Theme.DANGER : care ? Theme.WARNING : Theme.INFO, "OK");
+        // Brasfoot announces a purchase with the same warning of a refusal.
+        boolean good = String.valueOf(message).endsWith("realizada"), bad = type == JOptionPane.ERROR_MESSAGE, care = type == JOptionPane.WARNING_MESSAGE;
+        ask(title == null || title.trim().isEmpty() ? bad || care ? "Atenção" : "Aviso" : title, String.valueOf(message), good ? "circle-check" : bad ? "circle-alert" : care ? "triangle-alert" : "info", good ? Theme.ACCENT : bad ? Theme.DANGER : care ? Theme.WARNING : Theme.INFO, "OK");
     }
     public static Color showColorDialog(Component parent, String title, Color current) {
         ColorPicker chooser = new ColorPicker(current == null ? Color.WHITE : current); boolean[] chosen = { false };

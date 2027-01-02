@@ -8,13 +8,14 @@ import java.util.List;
 import javax.swing.*;
 import javax.swing.table.*;
 
-/** The latest transfers and changes of coach, and the auctions. */
+/** The latest transfers and changes of coach, the auctions and the offers for juniors. */
 final class TransferScreens {
     private TransferScreens() {}
     static void register() {
         Screens.add("a.hC", TransferScreens::latest);
         Screens.add("a.iX", TransferScreens::sale);
         Screens.add("a.dz", TransferScreens::auction);
+        Screens.add("a.cz", TransferScreens::offer);
     }
 
     // ------------------------------------------------------------------ a.hC
@@ -83,7 +84,7 @@ final class TransferScreens {
     /** One of your players on auction: other coaches of this computer bid first, and then it says who bought the player. */
     private static void sale(JComponent s, View v) {
         F player = Ui.field(s, "uz"); components.an auction = Ui.field(s, "Nc"); ah seller = player.fg(); JButton bid = Ui.primary(Ui.<JButton>field(s, "Nf"), "Dar lance", "gavel"), pass = Ui.quiet(Ui.<JButton>field(s, "Ng"), "Passar", null), done = Ui.field(s, "zK"); JTextField amount = Ui.field(s, "uE");
-        JPanel part = Ui.panel(new BorderLayout()), field = amount(amount, Ui.field(s, "uH"), auction.lY());
+        JPanel part = Ui.panel(new BorderLayout()), field = amount("Seu lance", "Mínimo", amount, Ui.field(s, "uH"), auction.lY(), true, Long.MAX_VALUE);
         Runnable show = () -> {
             boolean open = bid.isVisible(); part.removeAll();
             if (open) { ah bidder = Ui.<List<ah>>field(s, "Nd").get(Ui.<Integer>field(s, "index")); part.add(Ui.col(16, bidder(bidder), field)); }
@@ -107,7 +108,7 @@ final class TransferScreens {
             int n = Ui.<Integer>field(s, "index"), least = Ui.<Integer>field(s, "FW"); F player = player(all, n); boolean open = amount.isVisible(), last = n + 1 == all.size();
             if (drawn[0] != n) { drawn[0] = n; lot.removeAll(); lot.add(Ui.col(18, Game.club(sellers[n], 52, "Está leiloando"), Ui.line(), Game.player(player), Game.skills(player), facts(player), player.fP() ? Ui.icon(Ui.color(Ui.text("Machucado até " + best.a.a(player.fo())), Theme.WARNING), "bandage", 16) : null)); }
             part.removeAll();
-            if (open) part.add(Ui.col(16, bidder(Ui.field(s, "FV")), Ui.stat("Lance mínimo", Ui.size(Ui.heading(Game.money(least)), Theme.NUMBER, true)), amount(amount, Ui.field(s, "Gl"), least), Ui.row(10, Ui.fill(), pass, bid)));
+            if (open) part.add(Ui.col(16, bidder(Ui.field(s, "FV")), Ui.stat("Lance mínimo", Ui.size(Ui.heading(Game.money(least)), Theme.NUMBER, true)), amount("Seu lance", "Mínimo", amount, Ui.field(s, "Gl"), least, true, Long.MAX_VALUE), Ui.row(10, Ui.fill(), pass, bid)));
             else {
                 ah buyer = Ui.<JLabel>field(s, "yA").getText().contains(" por ") ? player.fg() : null; int price = Ui.<Integer>field(s, "FZ"); ends[n] = buyer == null ? "Sem comprador" : buyer.getNome() + " por " + Game.money(price);
                 part.add(Ui.col(20, result(buyer, price, "O jogador continua no " + sellers[n].getNome() + "."), last ? null : Ui.row(10, Ui.fill(), other)));
@@ -130,6 +131,19 @@ final class TransferScreens {
         return now ? card.edge(Theme.ACCENT) : card;
     }
 
+    // ------------------------------------------------------------------ a.cz
+
+    /** An offer for a junior of another club. The other players are negotiated (see {@link TransferNegotiation}). */
+    private static void offer(JComponent s, View v) {
+        F junior = Ui.field(s, "CY"); ah own = Ui.field(s, "ul"); JTextField input = Ui.field(s, "uE"); JLabel name = Ui.size(Ui.heading(junior.getNome()), Theme.HEADING, true); name.setIcon(Game.flag(junior.getPais(), 22)); name.setIconTextGap(8);
+        JButton send = Ui.primary(Ui.<JButton>field(s, "uD"), "Enviar proposta", "handshake"), cancel = Ui.quiet(Ui.<JButton>field(s, "uC"), "Cancelar", null);
+        JPanel price = amount("Sua proposta", "Valor do passe", input, Ui.field(s, "uH"), junior.fk(), false, own.kb());
+        Runnable ready = () -> { String typed = input.getText(); send.setEnabled(typed.matches("\\d{1,6}") && Integer.parseInt(typed) > 0 && Integer.parseInt(typed) * 1000L <= own.kb()); };
+        Ui.typed(input, ready); ready.run();
+        v.card("Proposta por um júnior", 500).close(cancel).body(Ui.col(16, Ui.row(14, new JLabel(Game.crest(junior.fg(), 44)), Ui.grow(Ui.col(3, name, Ui.muted(Game.about(junior) + ", " + junior.fg().getNome())))),
+            Ui.grid(3, 16, 0, Ui.stat("Valor do passe", Ui.strong(Game.money(junior.fk()))), Ui.stat("Salário", Ui.strong(Game.money(junior.fj()))), Ui.stat("Seu caixa", Ui.strong(Game.money(own.kb())))), Ui.line(), price)).footer(cancel, send).enter(send).focus(input);
+    }
+
     private static JComponent bidder(ah club) { return Game.club(club, 44, club.ka().dS() + ", " + Game.money(club.kb()) + " em caixa"); }
     private static JComponent facts(F player) {
         int[] career = player.gw();
@@ -141,15 +155,15 @@ final class TransferScreens {
         return Ui.row(12, Ui.grow(Game.club(buyer, 52, "Comprou por " + Game.money(price))), Ui.chip("Vendido", Theme.ACCENT));
     }
     /** Brasfoot's field for an amount in thousands, with what it is worth in words and shortcuts that only fill it. */
-    private static JPanel amount(JTextField input, JLabel said, int least) {
-        JLabel words = Ui.muted(""); JPanel quick = Ui.row(6); int first = (int) Math.ceil(least / 1000.0); Ui.input(input);
+    private static JPanel amount(String name, String base, JTextField input, JLabel said, int value, boolean least, long cash) {
+        JLabel words = Ui.muted(""); JPanel quick = Ui.row(6); int first = (int) Math.ceil(value / 1000.0); Ui.input(input);
         Runnable read = () -> {
-            String text = said.getText(), typed = input.getText(); boolean number = typed.matches("\\d{1,6}"), low = number && Integer.parseInt(typed) < first;
-            words.setText(!number ? "Digite o valor em milhares" : text.contains("vagas") ? "Seu elenco está cheio" : text.contains("maior") || text.contains("Sem") ? "Mais do que há em caixa" : low ? "Abaixo do mínimo" : Game.money(Integer.parseInt(typed) * 1000L));
-            Ui.color(words, number && !low && !text.contains("maior") && !text.contains("Sem") && !text.contains("vagas") ? Theme.TEXT : Theme.WARNING);
+            String text = said.getText(), typed = input.getText(); boolean number = typed.matches("\\d{1,6}"), low = least && number && Integer.parseInt(typed) < first, poor = text.contains("maior") || text.contains("Sem") || number && Integer.parseInt(typed) * 1000L > cash;
+            words.setText(!number ? "Digite o valor em milhares" : text.contains("vagas") ? "Seu elenco está cheio" : poor ? "Mais do que há em caixa" : low ? "Abaixo do mínimo" : Game.money(Integer.parseInt(typed) * 1000L));
+            Ui.color(words, number && !low && !poor && !text.contains("vagas") ? Theme.TEXT : Theme.WARNING);
         };
         said.addPropertyChangeListener("text", e -> read.run()); if (!input.getText().matches("\\d+") || Integer.parseInt(input.getText()) < first) input.setText(String.valueOf(first)); read.run();
-        for (int n : new int[] { 0, 10, 25, 50 }) quick.add(Ui.preset(n == 0 ? "Mínimo" : "+" + n + "%", () -> input.setText(String.valueOf((int) Math.ceil(first * (1 + n / 100.0))))));
-        quick.add(Ui.fill()); return Ui.col(6, Ui.labeled("Seu lance, em milhares", words, input), quick);
+        for (int n : new int[] { 0, 10, 25, 50 }) quick.add(Ui.preset(n == 0 ? base : "+" + n + "%", () -> input.setText(String.valueOf((int) Math.ceil(first * (1 + n / 100.0))))));
+        quick.add(Ui.fill()); return Ui.col(6, Ui.labeled(name + ", em milhares", words, input), quick);
     }
 }

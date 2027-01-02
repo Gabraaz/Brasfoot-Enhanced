@@ -422,7 +422,6 @@ final class ClubScreens {
         best.ah myClub = Ui.field(s, "Af");
         boolean own = Boolean.TRUE.equals(Ui.field(s, "FM"));
         JButton closeBtn = Ui.field(s, "vb"), promoteBtn = Ui.field(s, "FQ"), dismissBtn = Ui.field(s, "FP"), buyBtn = Ui.field(s, "FN"), nickBtn = Ui.field(s, "FO");
-        JLabel countSrc = Ui.field(s, "uh");
         JScrollPane tableScroll = Ui.field(s, "ut");
         JTable table = Ui.field(s, "FR");
 
@@ -448,7 +447,6 @@ final class ClubScreens {
 
         JLabel countLbl = Ui.muted("");
         Ui.icon(countLbl, "sprout", 16);
-        Ui.mirror(countSrc, countLbl);
 
         JPanel detailBody = Ui.col(12);
         JPanel actionsBox = own ? Ui.col(8, promoteBtn, nickBtn, dismissBtn) : Ui.col(8, buyBtn);
@@ -479,6 +477,8 @@ final class ClubScreens {
             // Keep native a.ds.FL aligned with the visible row even when a filter replaces row 0 without moving the index.
             Ui.call(s, "z", junior);
             boolean has = junior != null;
+            int size = club.ky().size();
+            countLbl.setText(own ? size + "/20" : size == 1 ? "1 júnior" : size + " juniores");
             promoteBtn.setEnabled(has && club.kc().size() < 35);
             promoteBtn.setToolTipText(!has ? "Selecione um júnior na lista" : club.kc().size() >= 35 ? "O elenco profissional está cheio (35/35)" : null);
             nickBtn.setEnabled(has);
