@@ -39,7 +39,6 @@ final class LineupScreens {
             .body(Ui.row(16, fill(board.pitch), fill(juniors.isVisible() ? Ui.sheet(Ui.row(10, Ui.heading("Elenco"), Ui.fill(), juniors), list) : Ui.sheet(list)), Ui.align(Ui.width(Ui.scrollColumn(side), SIDE), "fill")));
         board.refresh();
     }
-    /** With some zooms of Windows its letters take more room than they ask for: the margin keeps the last ones in sight. */
     private static JLabel summary() { return Ui.muted(""); }
     /** One of the two halves of the page: as wide as the other, whatever is in it, and as tall as the page. */
     private static <T extends JComponent> T fill(T c) { return Ui.align(Ui.grow(Ui.width(c, 0)), "fill"); }
