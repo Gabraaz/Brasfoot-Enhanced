@@ -48,7 +48,7 @@ public final class Tables {
     static void settle(JTable table) { Object layout = table.getClientProperty(LAYOUT); if (layout instanceof Layout) ((Layout) layout).settle(); }
 
     public static final class Layout {
-        private static final class Column { int index = -1, align = -1; String from, title, hint; int width, above; boolean grows, hidden, badge; TableCellRenderer renderer; TableColumn away; }
+        private static final class Column { int index = -1, align = -1; String from, title, hint; int width, above; boolean grows, hidden, badge, person; TableCellRenderer renderer; TableColumn away; }
         private final JTable table;
         private final java.util.List<Column> columns = new ArrayList<>();
         /** There are columns to be taken out. */
@@ -66,7 +66,7 @@ public final class Tables {
          */
         public Layout fixed(Object key, String title, int width, String hint) { Column c = add(key); c.title = title; c.width = width; c.hint = hint; c.align = SwingConstants.CENTER; return this; }
         /** A column of names, aligned to the left, that shares the free space; the width is its weight and, more or less, its minimum. */
-        public Layout grow(Object key, String title, int width, String hint) { fixed(key, title, width, hint).left(); columns.get(columns.size() - 1).grows = true; return this; }
+        public Layout grow(Object key, String title, int width, String hint) { fixed(key, title, width, hint).left(); Column c = columns.get(columns.size() - 1); c.grows = true; c.person = "Nome".equals(title) || "Jogador".equals(title) || "Técnico".equals(title); return this; }
         public Layout hide(Object key) { add(key).hidden = true; return this; }
         // These change the last column added.
         /** Paints it with another renderer. */
@@ -219,6 +219,7 @@ public final class Tables {
             int pad = w < 48 ? 3 : 10;
             j.setBorder(BorderFactory.createEmptyBorder(0, pad, 0, pad));
             if (label != null) label.setIconTextGap(8);
+            if (label != null && column != null && column.person && label.getText() != null && !label.getText().startsWith("<html>")) label.setText(Ui.brief(label.getFontMetrics(label.getFont()), label.getText(), w - 2 * pad - (label.getIcon() == null ? 0 : label.getIcon().getIconWidth() + 8)));
             if (Theme.isData(back) && label != null && label.getText() != null && !label.getText().isEmpty() && column != null && column.badge) {
                 g.setColor(base); g.fillRect(x, y, w, h);
                 int bw = Math.min(w - 4, label.getPreferredSize().width - 2 * pad + 16), bh = Math.min(22, h - 6), at = label.getHorizontalAlignment();
@@ -231,6 +232,8 @@ public final class Tables {
             if (label != null) { label.setText(text); label.setHorizontalAlignment(align); }
         }
     }
+    /** Whether the column has names of people, which are written short when the room is small. */
+    static boolean people(JTable table, int column) { Layout.Column c = column(table, column); return c != null && c.person; }
     private static Layout.Column column(JTable table, int column) {
         Object layout = table.getClientProperty(LAYOUT);
         return layout instanceof Layout && column >= 0 && column < table.getColumnCount() ? ((Layout) layout).of(table.convertColumnIndexToModel(column)) : null;

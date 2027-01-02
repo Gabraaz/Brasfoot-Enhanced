@@ -255,7 +255,7 @@ final class LineupBoard {
             if (club.lr() == f && canBeFalseNine(n)) badge(g, a, "9", x - s / 2, y);
         }
         private void plate(Graphics g, Graphics2D a, int x, int y, int cell, String name, Color tone, int n, best.F f) {
-            g.setFont(Theme.font(cell() >= 110 ? Theme.BODY : Theme.CAPTION, true)); FontMetrics m = g.getFontMetrics(); name = brief(m, name, cell - 8);
+            g.setFont(Theme.font(cell() >= 110 ? Theme.BODY : Theme.CAPTION, true)); FontMetrics m = g.getFontMetrics(); name = Ui.brief(m, name, cell - 8);
             String where = improvised(n) ? role(n) + " (" + aq.rI[f.getPosicao()] + ")" : role(n), force = f == null || c.a.SR.isHabilidadeIndividual() ? "" : String.valueOf(f.fi()), energy = f == null ? "" : f.fp() + "%";
             Font small = Theme.font(Theme.CAPTION, false); FontMetrics line = g.getFontMetrics(small); int gap = 6, wide = line.stringWidth(where); for (String part : new String[] { force, energy }) if (!part.isEmpty()) wide += gap + line.stringWidth(part);
             int w = Math.min(cell, Math.max(m.stringWidth(name), wide) + 12), at = x - wide / 2, base = y + 29;
@@ -264,10 +264,6 @@ final class LineupBoard {
             g.setFont(small); g.setColor(improvised(n) ? Theme.WARNING : Theme.MUTED); Ui.write(this, g, where, at, base); at += line.stringWidth(where) + gap;
             if (!force.isEmpty()) { g.setColor(Theme.TEXT); Ui.write(this, g, force, at, base); at += line.stringWidth(force) + gap; }
             if (!energy.isEmpty()) { g.setColor(Ui.level(f.fp())); Ui.write(this, g, energy, at, base); }
-        }
-        /** "J. Calleri" when there is no room for "Jonathan Calleri". */
-        private String brief(FontMetrics m, String name, int width) {
-            int last = name.lastIndexOf(' '); return Ui.shorten(m, last < 0 || m.stringWidth(name) <= width ? name : name.charAt(0) + ". " + name.substring(last + 1), width);
         }
         /** The letters are the ones beside the names of the jobs in the page. */
         private int badge(Graphics g, Graphics2D a, String letter, int x, int y) {

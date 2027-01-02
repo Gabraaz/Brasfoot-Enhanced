@@ -43,7 +43,8 @@ final class Audit {
             }
             if (c.getFont() != null && !c.getFont().getFamily().startsWith("Segoe UI")) add("FONTE", c, c.getFont().getFamily());
             boolean html = c instanceof JLabel && ((JLabel) c).getText().trim().startsWith("<html");
-            if ((c instanceof JLabel || c instanceof AbstractButton) && !html && c.getWidth() > 2) { Dimension d = c.getPreferredSize(); if (d.width > c.getWidth() + 2) add("CORTADO", c, "precisa de " + d.width + ", tem " + c.getWidth()); if (d.height > c.getHeight() + 3) add("CORTADO", c, "altura precisa de " + d.height + ", tem " + c.getHeight()); }
+            boolean shortened = c instanceof Ui.Person && !((Ui.Person) c).fitting().endsWith("…");
+            if ((c instanceof JLabel || c instanceof AbstractButton) && !html && !shortened && c.getWidth() > 2) { Dimension d = c.getPreferredSize(); if (d.width > c.getWidth() + 2) add("CORTADO", c, "precisa de " + d.width + ", tem " + c.getWidth()); if (d.height > c.getHeight() + 3) add("CORTADO", c, "altura precisa de " + d.height + ", tem " + c.getHeight()); }
         }
         if (c instanceof JTable) { table((JTable) c); return; }
         if (c instanceof JComboBox || c instanceof JScrollBar || c instanceof JSpinner || c instanceof JSlider) return;
@@ -69,6 +70,7 @@ final class Audit {
             for (int r = 0; r < Math.min(t.getRowCount(), 400); r++) {
                 Component x; try { x = t.prepareRenderer(t.getCellRenderer(r, k), r, k); } catch (Throwable e) { add("ERRO", t, "desenho da coluna " + k + ": " + e); break; }
                 String s = text(x); if (s.isEmpty()) continue; seen++; int pad = x instanceof JComponent && x.getClass().getName().startsWith("mods.") ? 0 : col.getWidth() < 48 ? 6 : 20;
+                if (Tables.people(t, k)) s = Ui.brief(x.getFontMetrics(t.getFont()), s, col.getWidth() - pad - (x instanceof JLabel && ((JLabel) x).getIcon() != null ? ((JLabel) x).getIcon().getIconWidth() + 8 : 0)).replace("…", "..........");
                 int w = x.getFontMetrics(t.getFont()).stringWidth(s) + (x instanceof JLabel && ((JLabel) x).getIcon() != null ? ((JLabel) x).getIcon().getIconWidth() + 8 : 0) + pad; if (!(x instanceof JLabel)) w = 0;
                 if (w > col.getWidth() + 1) { cut++; if (w > need) { need = w; example = s; } }
                 Rectangle cell = t.getCellRect(r, k, true); if (!visible.contains(cell) || !t.isShowing()) continue; Icon ic = x instanceof JLabel ? ((JLabel) x).getIcon() : null; if (ic != null && cell.width > 2 * ic.getIconWidth() + 50) cell.grow(-ic.getIconWidth() - 12, 0); double l = legibility(place(t, cell)); if (l < (s.length() < 3 ? 2.8 : 4.1)) { faint++; if (l < low) { low = l; dim = s; } }

@@ -507,7 +507,7 @@ final class AwardScreens {
                 String sub = (club == null ? "Aposentado" : club.getNome()) + " · " + entry.w() + " J" + avg;
                 Icon emblem = club == null ? Icons.of("user", 28, Theme.MUTED) : Game.crest(club, 36);
                 podium.add(podiumCard(i + 1, emblem, player != null ? Game.flag(player.getPais(), 16) : null,
-                    entry.getNome(), sub, Integer.toString(entry.v()), entry.v() == 1 ? unitOne : unitMany, isHumanClub(club),
+                    Ui.person(entry.getNome()), sub, Integer.toString(entry.v()), entry.v() == 1 ? unitOne : unitMany, isHumanClub(club),
                     () -> { search.setText(""); selectAndScroll(table, idx); }));
             }
             podium.revalidate(); podium.repaint();
@@ -765,7 +765,7 @@ final class AwardScreens {
                     String unit = kind == 0 ? "" : (kind == 2 ? (entry.uy() == 1 ? "ponto" : "pontos") : "pts");
                     String sub = countryName(club.getPais()) + (kind == 1 || kind == 3 ? " · " + entry.uz() + " GP / " + entry.uA() + " GC" : "");
                     podium.add(podiumCard(i + 1, Game.crest(club, 36), Game.flag(club.getPais(), 16),
-                        club.getNome(), sub, val, unit, club == mine || isHumanClub(club),
+                        Ui.strong(club.getNome()), sub, val, unit, club == mine || isHumanClub(club),
                         () -> { search.setText(""); selectAndScroll(table, idx); }));
                 }
             }
@@ -978,7 +978,7 @@ final class AwardScreens {
                     if (team == null) continue;
                     int sg = entry.uz() - entry.uA();
                     String sub = entry.uz() + " GP · " + entry.uA() + " GC (saldo " + (sg > 0 ? "+" + sg : sg) + ")";
-                    podium.add(podiumCard(i + 1, Game.crest(team, 36), null, team.getNome(), sub,
+                    podium.add(podiumCard(i + 1, Game.crest(team, 36), null, Ui.strong(team.getNome()), sub,
                         Integer.toString(entry.uy()), entry.uy() == 1 ? "ponto" : "pontos", team == humanSel || isHumanClub(team),
                         () -> { search.setText(""); selectAndScroll(table, idx); }));
                 }
@@ -1228,7 +1228,7 @@ final class AwardScreens {
                     String val = byRep ? reputationName(coach.getReputacao()) : Integer.toString(coach.lI());
                     String unit = byRep ? "" : "pts";
                     String sub = (club == null ? "Sem clube" : club.getNome()) + (coach.cr() > 0 ? " · " + coach.cr() + (coach.cr() == 1 ? " título" : " títulos") : "");
-                    podium.add(podiumCard(i + 1, emblem, null, coach.dS(), sub, val, unit, coach == mine || isHumanCoach(coach),
+                    podium.add(podiumCard(i + 1, emblem, null, Ui.person(coach.dS()), sub, val, unit, coach == mine || isHumanCoach(coach),
                         () -> { search.setText(""); selectAndScroll(table, idx); }));
                 }
             }
@@ -1463,10 +1463,15 @@ final class AwardScreens {
             styleRatingTable(posTables[i]);
         }
 
-        // Hero card for the Golden Ball leader (using "campeao" stage)
+        // The leader of the Golden Ball, with the trophy beside the words and never under them.
         JPanel heroInner = Ui.col(10);
-        JPanel stage = Ui.stage("campeao", "left", new BorderLayout());
-        stage.add(Ui.pad(heroInner, 16, 18, 16, 18));
+        JPanel trophy = Ui.detail("campeao", .7);
+        JPanel stage = new JPanel(new Flex(false, 0)) {
+            @Override public void doLayout() { Ui.width(trophy, getWidth() >= 700 ? 230 : 140); super.doLayout(); }
+        };
+        stage.setOpaque(false);
+        stage.add(Ui.grow(Ui.align(Ui.pad(heroInner, 16, 18, 16, 18), "fill")));
+        stage.add(Ui.align(trophy, "fill"));
         Ui.Card heroCard = new Ui.Card(new BorderLayout());
         heroCard.edge(Theme.LINE);
         heroCard.add(stage);
@@ -1547,7 +1552,7 @@ final class AwardScreens {
                         best.F pf = runner.x();
                         best.ah pClub = pf == null ? null : pf.fg();
                         JLabel posTag = Ui.color(Ui.size(Ui.strong((r + 1) + "º"), Theme.CAPTION, true), r == 1 ? Theme.TEXT : Theme.INFO);
-                        JLabel pName = Ui.size(Ui.strong(pf == null ? "-" : pf.getNome()), Theme.BODY, true);
+                        JLabel pName = Ui.size(Ui.person(pf == null ? null : pf.getNome()), Theme.BODY, true);
                         if (isHumanClub(pClub)) Ui.color(pName, Theme.ACCENT);
                         JLabel pScore = Ui.size(Ui.strong(formatRating(runner.F())), Theme.BODY, true);
                         runners.add(Ui.row(8, posTag, new JLabel(Game.crest(pClub, 20)), Ui.grow(pName), pScore));
@@ -1680,14 +1685,13 @@ final class AwardScreens {
 
     // ------------------------------------------------------------------ shared visual components
 
-    private static Ui.Card podiumCard(int rank, Icon emblem, Icon flag, String name, String detail, String value, String unit, boolean mine, Runnable onClick) {
+    private static Ui.Card podiumCard(int rank, Icon emblem, Icon flag, JLabel nameLbl, String detail, String value, String unit, boolean mine, Runnable onClick) {
         Color tone = mine ? Theme.ACCENT : rank == 1 ? Theme.WARNING : rank == 2 ? Theme.MUTED : Theme.INFO;
         Color valTone = mine ? Theme.ACCENT : rank == 1 ? Theme.WARNING : rank == 2 ? Theme.TEXT : Theme.INFO;
         JLabel rankChip = Ui.chip(rank + "º", valTone);
-        JLabel nameLbl = Ui.size(Ui.strong(name == null ? "-" : name), Theme.CONTROL, true);
+        nameLbl.setToolTipText(nameLbl.getText());
         if (flag != null) { nameLbl.setIcon(flag); nameLbl.setIconTextGap(6); }
         if (mine) Ui.color(nameLbl, Theme.ACCENT);
-        nameLbl.setToolTipText(name);
         JLabel detailLbl = Ui.size(Ui.muted(detail == null ? "" : detail), Theme.CAPTION, false);
         detailLbl.setToolTipText(detail);
         JLabel valLbl = Ui.color(Ui.right(Ui.size(Ui.heading(value), value.length() > 5 ? Theme.HEADING : Theme.SECTION, true)), valTone);

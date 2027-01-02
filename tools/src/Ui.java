@@ -145,6 +145,10 @@ public final class Ui {
         int n = s.length(); while (n > 0 && m.stringWidth(s.substring(0, n).trim() + "…") > width) n--;
         return n == 0 ? "" : s.substring(0, n).trim() + "…";
     }
+    /** "J. Calleri" when there is no room for "Jonathan Calleri". */
+    static String brief(FontMetrics m, String name, int width) {
+        int last = name.lastIndexOf(' '); return shorten(m, last < 0 || m.stringWidth(name) <= width ? name : name.charAt(0) + ". " + name.substring(last + 1), width);
+    }
     /** How wide a text is painted: with the zoom of Windows, some letters take more room than their font says. */
     static int painted(Component c, String s) {
         int said = c.getFontMetrics(c.getFont()).stringWidth(s); GraphicsConfiguration screen = c.getGraphicsConfiguration(); if (screen == null) screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice().getDefaultConfiguration();
@@ -163,6 +167,15 @@ public final class Ui {
     public static <T extends JLabel> T text(T l) { return text(l, Theme.CONTROL, false, Theme.TEXT); }
     public static JLabel strong(String s) { return strong(new JLabel(s)); }
     public static <T extends JLabel> T strong(T l) { return text(l, Theme.CONTROL, true, Theme.TEXT); }
+    /** The name of a person, which gets shorter by itself when the room is small. */
+    public static JLabel person(String name) { return strong(new Person(name == null ? "-" : name)); }
+    static final class Person extends JLabel {
+        private String shown;
+        private Person(String name) { super(name); }
+        @Override public String getText() { return shown != null ? shown : super.getText(); }
+        String fitting() { Insets in = getInsets(); return brief(getFontMetrics(getFont()), super.getText(), getWidth() - in.left - in.right - (getIcon() == null ? 0 : getIcon().getIconWidth() + getIconTextGap())); }
+        @Override protected void paintComponent(Graphics g) { shown = fitting(); super.paintComponent(g); shown = null; }
+    }
     public static JLabel muted(String s) { return muted(new JLabel(s)); }
     public static <T extends JLabel> T muted(T l) { return text(l, Theme.BODY, false, Theme.MUTED); }
     /** A figure that deserves attention, such as a score or a balance. */
@@ -407,28 +420,30 @@ public final class Ui {
         synchronized (PICTURES) { if (!PICTURES.containsKey(name)) try { PICTURES.put(name, ImageIO.read(Ui.class.getResource("img/" + name + ".jpg"))); } catch (Exception missing) { PICTURES.put(name, null); } return PICTURES.get(name); }
     }
     /** A panel with a picture behind its content, cropped to cover it and darkened where the text goes: "left", "bottom", "all" or "none". */
-    public static JPanel stage(String picture, String shade, LayoutManager layout) { return new Photo(picture, shade, layout); }
+    public static JPanel stage(String picture, String shade, LayoutManager layout) { return new Photo(picture, shade, .5, layout); }
+    /** A picture alone in a narrow place, which shows the part around that fraction of its width. */
+    public static JPanel detail(String picture, double focus) { return new Photo(picture, "none", focus, new BorderLayout()); }
     static final class Photo extends JPanel {
-        private final String picture, shade; private BufferedImage ready;
-        private Photo(String picture, String shade, LayoutManager layout) { super(layout); this.picture = picture; this.shade = shade; setBackground(Theme.BG); }
+        private final String picture, shade; private final double focus; private BufferedImage ready;
+        private Photo(String picture, String shade, double focus, LayoutManager layout) { super(layout); this.picture = picture; this.shade = shade; this.focus = focus; setBackground(Theme.BG); }
         @Override protected void paintComponent(Graphics g) {
             if (getWidth() <= 0 || getHeight() <= 0) return;
-            if (ready == null || ready.getWidth() != getWidth() || ready.getHeight() != getHeight()) ready = cover(picture(picture), getWidth(), getHeight(), shade);
+            if (ready == null || ready.getWidth() != getWidth() || ready.getHeight() != getHeight()) ready = cover(picture(picture), getWidth(), getHeight(), shade, focus);
             g.drawImage(ready, 0, 0, null);
         }
     }
     private static BufferedImage backdrop;
     /** The stadium at night behind the screens that take the whole window. It is kept, because they follow one another. */
     static synchronized BufferedImage backdrop(int w, int h) {
-        if (backdrop == null || backdrop.getWidth() != w || backdrop.getHeight() != h) backdrop = cover(picture("fundo"), w, h, "none");
+        if (backdrop == null || backdrop.getWidth() != w || backdrop.getHeight() != h) backdrop = cover(picture("fundo"), w, h, "none", .5);
         return backdrop;
     }
-    static BufferedImage cover(BufferedImage image, int w, int h, String shade) {
+    private static BufferedImage cover(BufferedImage image, int w, int h, String shade, double focus) {
         BufferedImage out = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice().getDefaultConfiguration().createCompatibleImage(w, h);
         Graphics2D a = out.createGraphics(); a.setColor(Theme.BG); a.fillRect(0, 0, w, h);
         if (image != null) {
             double s = Math.max(w / (double) image.getWidth(), h / (double) image.getHeight()); int iw = (int) Math.ceil(image.getWidth() * s), ih = (int) Math.ceil(image.getHeight() * s);
-            a.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC); a.drawImage(image, (w - iw) / 2, (h - ih) / 2, iw, ih, null);
+            a.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC); a.drawImage(image, (int) Math.round(Math.min(0, Math.max(w - iw, w / 2d - iw * focus))), (h - ih) / 2, iw, ih, null);
             Color solid = new Color(0x14, 0x19, 0x1b, 235), clear = new Color(0x14, 0x19, 0x1b, 0);
             if ("left".equals(shade)) { a.setPaint(new LinearGradientPaint(0, 0, w * .75f, 0, new float[] { 0, .45f, 1 }, new Color[] { solid, new Color(0x14, 0x19, 0x1b, 170), clear })); a.fillRect(0, 0, w, h); }
             else if ("bottom".equals(shade)) { a.setPaint(new GradientPaint(0, h * .35f, clear, 0, h, solid)); a.fillRect(0, 0, w, h); }
