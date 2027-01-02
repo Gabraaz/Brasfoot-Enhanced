@@ -6,7 +6,7 @@ import java.util.List;
 import javax.swing.*;
 import javax.swing.table.TableCellRenderer;
 
-/** What the live match and the results of the round draw in the same way: events, numbers and lines of matches. */
+/** What every screen of a match draws in the same way: events, numbers and lines of matches. */
 final class MatchParts {
     static final int GOAL = 1, YELLOW = 2, SECOND_YELLOW = 3, RED = 4, INJURY = 5, CHANGE = 6, MISSED = 7, ASSIST = 8;
     private static final int OWN_GOAL = 2, PENALTY = 3;
@@ -31,45 +31,50 @@ final class MatchParts {
     /** The result of the first match of a tie, or null. */
     static String firstLeg(best.I game) { return game.hO() ? "Jogo de ida: " + game.hd().getNome() + " " + game.hK() + " x " + game.hL() + " " + game.hc().getNome() : null; }
 
-    /** Goals, cards, injuries and changes, each on the side of its team. */
+    /** Goals, cards, injuries and changes, each on the side of its team or, in a narrow column, beside its crest. */
     static final class Feed extends JComponent {
-        private static final int ROW = 36;
-        private final boolean newestFirst;
+        private static final int ROW = 36, NARROW = 400;
+        private final boolean running;
         private final List<best.A> events = new ArrayList<>();
         private final Map<best.A, String> passes = new IdentityHashMap<>();
         private best.I shown;
         private int signature;
-        Feed(boolean newestFirst) { this.newestFirst = newestFirst; }
+        /** While the match is running the newest event comes first, and a penalty only tells its end after it was taken. */
+        Feed(boolean running) { this.running = running; }
 
-        void show(best.I game, boolean live) {
-            int now = 7; for (Object x : game.hE()) { best.A event = (best.A) x; if (event.isDone()) now = now * 31 + event.b() * 2 + (live && pending(event) ? 1 : 0); }
+        void show(best.I game) {
+            int now = 7; for (Object x : game.hE()) { best.A event = (best.A) x; if (event.isDone()) now = now * 31 + event.b() * 2 + (running && pending(event) ? 1 : 0); }
             if (game == shown && now == signature) return;
             shown = game; signature = now; events.clear(); passes.clear(); best.A before = null;
             for (Object x : game.hE()) {
                 best.A event = (best.A) x;
                 if (event.b() == ASSIST) { if (before != null) passes.put(before, name(event.eo())); }
-                else if (event.b() >= GOAL && event.b() < ASSIST && event.isDone() && !(live && pending(event))) events.add(event);
+                else if (event.b() >= GOAL && event.b() < ASSIST && event.isDone() && !(running && pending(event))) events.add(event);
                 before = event;
             }
-            events.sort(Comparator.comparingInt((best.A event) -> event.en() * 100 + event.em())); if (newestFirst) Collections.reverse(events);
+            events.sort(Comparator.comparingInt((best.A event) -> event.en() * 100 + event.em())); if (running) Collections.reverse(events);
             revalidate(); repaint();
         }
         @Override public Dimension getPreferredSize() { return new Dimension(300, Math.max(3, events.size()) * ROW); }
         @Override protected void paintComponent(Graphics g) {
             int w = getWidth(); Rectangle clip = g.getClipBounds();
-            if (events.isEmpty()) { String none = "Nenhum lance registrado ainda"; AgendaGames.text(this, g, none, Theme.CONTROL, false, Theme.MUTED, (w - getFontMetrics(Theme.font(Theme.CONTROL, false)).stringWidth(none)) / 2, Math.min(getHeight() / 2 + 5, 90), w); return; }
+            if (events.isEmpty()) { String none = running ? "Nenhum lance registrado ainda" : "Nenhum gol, cartão ou troca"; AgendaGames.text(this, g, none, Theme.CONTROL, false, Theme.MUTED, (w - getFontMetrics(Theme.font(Theme.CONTROL, false)).stringWidth(none)) / 2, Math.min(getHeight() / 2 + 5, 90), w); return; }
             for (int i = Math.max(0, clip.y / ROW); i < events.size() && i * ROW < clip.y + clip.height; i++) row(g, events.get(i), i * ROW, w, i % 2 == 1);
         }
         private void row(Graphics g, best.A event, int y, int w, boolean odd) {
             if (odd) { g.setColor(Theme.STRIPE); g.fillRect(0, y, w, ROW); }
-            boolean home = event.et() == 0, goal = event.b() == GOAL; int middle = w / 2, base = y + ROW / 2 + 5, gap = 48; String when = minute(event), half = event.en() + "º tempo";
+            boolean narrow = w < NARROW, home = event.et() == 0 && !narrow, goal = event.b() == GOAL; int middle = narrow ? 42 : w / 2, base = y + ROW / 2 + 5, gap = narrow ? 38 : 48; String when = minute(event), half = event.en() + "º tempo";
             Font strong = Theme.font(Theme.CONTROL, goal), small = Theme.font(Theme.CAPTION, false), clock = Theme.font(Theme.BODY, true);
             boolean pause = when.length() > 4; AgendaGames.text(this, g, when, Theme.BODY, true, Theme.TEXT, middle - getFontMetrics(clock).stringWidth(when) / 2, pause ? base : base - 6, w);
             if (!pause) AgendaGames.text(this, g, half, 11, false, Theme.MUTED, middle - getFontMetrics(Theme.font(11, false)).stringWidth(half) / 2, base + 7, w);
             int at = home ? middle - gap - 17 : middle + gap; icon(event, 17).paintIcon(this, g, at, y + (ROW - 17) / 2);
-            int room = middle - gap - 17 - 9 - 14; String who = Ui.shorten(getFontMetrics(strong), name(event.b() == CHANGE ? event.ep() : event.eo()), room), more = note(event);
-            int long1 = getFontMetrics(strong).stringWidth(who); more = more == null || room - long1 < 50 ? "" : Ui.shorten(getFontMetrics(small), more, room - long1 - 8); int long2 = getFontMetrics(small).stringWidth(more), x = home ? at - 9 - long1 : at + 26;
-            AgendaGames.text(this, g, who, Theme.CONTROL, goal, Theme.TEXT, x, base, long1 + 2); if (!more.isEmpty()) AgendaGames.text(this, g, more, Theme.CAPTION, false, Theme.MUTED, home ? x - 8 - long2 : x + long1 + 8, base, long2 + 2);
+            int side = home ? at - 9 : at + 26, room = narrow ? w - side - 40 : middle - gap - 17 - 9 - 14; FontMetrics big = getFontMetrics(strong), little = getFontMetrics(small);
+            String who = Ui.shorten(big, name(event.b() == CHANGE ? event.ep() : event.eo()), room), more = note(event); more = more == null ? "" : Ui.shorten(little, more, room); int long1 = big.stringWidth(who), long2 = little.stringWidth(more);
+            // The detail goes beside the name or, without room for it, below.
+            boolean below = long2 > 0 && (narrow || long1 + 8 + long2 > room);
+            AgendaGames.text(this, g, who, Theme.CONTROL, goal, Theme.TEXT, home ? side - long1 : side, below ? base - 7 : base, long1 + 2);
+            AgendaGames.text(this, g, more, Theme.CAPTION, false, Theme.MUTED, below ? home ? side - long2 : side : home ? side - long1 - 8 - long2 : side + long1 + 8, below ? base + 8 : base, long2 + 2);
+            if (narrow) Game.crest(event.et() == 0 ? shown.hc() : shown.hd(), 18).paintIcon(this, g, w - 32, y + 9);
         }
         private String note(best.A event) {
             switch (event.b()) {

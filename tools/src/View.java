@@ -19,7 +19,7 @@ public final class View {
     private String title = "";
     private JComponent titleArea, subtitle, body;
     private final List<JComponent> actions = new ArrayList<>(), footer = new ArrayList<>();
-    private int width = 440, bodyPad = 24, limit;
+    private int width = 440, limit;
     private Runnable closer;
     private AbstractButton enter;
     private Component first;
@@ -49,8 +49,6 @@ public final class View {
     /** Buttons at the right end of the header of a page. */
     public View actions(JComponent... c) { for (JComponent x : c) if (x != null) actions.add(x); return this; }
     public View body(JComponent c) { body = c; return this; }
-    /** Like {@link #body}, without the margin around it. */
-    public View bleed(JComponent c) { body = c; bodyPad = 0; return this; }
     /** For a page that does not need the whole window: its header and its body share this width, in the middle. */
     public View limit(int width) { limit = width; return this; }
     /** Buttons of a card, from left to right; the last one is the main one. */
@@ -82,7 +80,7 @@ public final class View {
             if (tabs != null) { head.add(Ui.pad(Ui.row(0, tabs), 2, 0, 0, 0)); head.add(Ui.line()); }
             JPanel page = Ui.panel(new BorderLayout());
             page.add(Ui.pad(head, 14, 24, tabs == null ? 10 : 16, closer == null ? 24 : 18), BorderLayout.NORTH);
-            page.add(bodyPad == 0 ? body : Ui.pad(Ui.col(0, Ui.grow(body)), 0, bodyPad, 20, bodyPad));
+            page.add(Ui.pad(Ui.col(0, Ui.grow(body)), 0, 24, 20, 24));
             root.setLayout(new Middle(limit == 0 ? Integer.MAX_VALUE : limit + 48, true)); root.add(page);
             return root;
         }
@@ -129,7 +127,9 @@ public final class View {
         }
         @Override public void paint(Graphics g) { if (!waiting) super.paint(g); }
         @Override protected void paintComponent(Graphics g) {
-            if (view.kind == Kind.CARD) { g.setColor(new Color(8, 11, 12, 176)); g.fillRect(0, 0, getWidth(), getHeight()); } else super.paintComponent(g);
+            if (view.kind == Kind.CARD) { g.setColor(new Color(8, 11, 12, 176)); g.fillRect(0, 0, getWidth(), getHeight()); }
+            else if (view.kind == Kind.FULL && getWidth() > 0 && getHeight() > 0) g.drawImage(Ui.backdrop(getWidth(), getHeight()), 0, 0, null);
+            else super.paintComponent(g);
         }
         void takeFocus() {
             Component c = view.first != null ? view.first : view.enter;

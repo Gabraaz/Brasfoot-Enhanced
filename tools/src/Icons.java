@@ -123,7 +123,6 @@ public final class Icons {
     }
     public static Icon cards(int yellow, int red, int size) { return new Cards(yellow, red, size); }
     public static Icon stars(int halves) { return new Stars(halves); }
-    public static Icon bar(Color top, Color bottom) { return new Bar(top, bottom); }
     public static Icon star(int size, Color color) { return new Star(size, color); }
 
     static Graphics2D smooth(Graphics g) {

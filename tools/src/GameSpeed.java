@@ -97,6 +97,7 @@ public final class GameSpeed {
         background("enhanced-warm-up-screens",()->{
             for(int size:SIZES)for(boolean strong:new boolean[]{false,true})attempt(()->anyVisible.getFontMetrics(Theme.font(size,strong)).stringWidth(LETTERS));
             for(String name:PICTURES_AHEAD)attempt(()->Ui.picture(name));
+            if(anyVisible.getWidth()>0)attempt(()->Ui.backdrop(anyVisible.getWidth(),anyVisible.getHeight()));
         });
         background("enhanced-warm-up-classes",()->{
             List<Class<?>> saved=new ArrayList<>();

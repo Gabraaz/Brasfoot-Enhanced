@@ -104,7 +104,7 @@ public final class MatchLive {
             best.I game = mine.tR(); int now = 0; best.A last = null;
             for (Object x : game.hE()) { best.A event = (best.A) x; if (event.isDone() && event.b() == MatchParts.GOAL && !MatchParts.pending(event)) { now++; if (last == null || event.en() * 100 + event.em() >= last.en() * 100 + last.em()) last = event; } }
             if (now > goals) { goal = last; celebrating = System.currentTimeMillis() + CELEBRATION; }
-            goals = now; feed.show(game, true); numbers.show(game); squad.update();
+            goals = now; feed.show(game); numbers.show(game); squad.update();
         }
         board.update();
     }

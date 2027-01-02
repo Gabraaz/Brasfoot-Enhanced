@@ -93,7 +93,7 @@ final class MatchRound {
         String cup = game.hy().getNome() + (round.equals("-") ? "" : ", " + round); JPanel score = Ui.col(0, Ui.center(Ui.size(Ui.heading(AgendaGames.score(game)), 36, true)), shootout == null ? null : Ui.center(Ui.muted(shootout)));
         top.removeAll(); top.add(Ui.card(10, Game.duel(game.hc(), score, game.hd(), 48), Ui.center(Ui.muted(leg == null ? cup : cup + ". " + leg)), Ui.row(18, Ui.fill(), place, crowd, income, Ui.fill())));
         for (int i = 0; i < 2; i++) { best.ah club = i == 0 ? game.hc() : game.hd(); clubs[i].setText(club.getNome()); clubs[i].setIcon(Game.crest(club, 20)); clubs[i].setIconTextGap(8); teams[i].repaint(); }
-        feed.show(game, false); numbers.show(game); feed.scrollRectToVisible(new Rectangle(0, 0, 1, 1)); top.revalidate(); top.repaint(); showTable(game);
+        feed.show(game); numbers.show(game); feed.scrollRectToVisible(new Rectangle(0, 0, 1, 1)); top.revalidate(); top.repaint(); showTable(game);
     }
     private JComponent team(int n, String field, String scroll) {
         JTable table = Ui.field(s, field); Tables.rows(table, 28); Tables.layout(table).grow(0, "", 150, null).with(new Player(n)).hide(1).hide(2).apply(); table.setFocusable(false);

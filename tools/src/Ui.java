@@ -46,8 +46,6 @@ public final class Ui {
     /** "fill", "start", "center" or "end", across the direction of the row or column. */
     public static <T extends JComponent> T align(T c, String where) { c.putClientProperty(Flex.ALIGN, where); return c; }
     public static <T extends JComponent> T pad(T c, int top, int left, int bottom, int right) { c.setBorder(BorderFactory.createEmptyBorder(top, left, bottom, right)); return c; }
-    /** Takes a native component out of its old panel, ready for a new place. */
-    public static <T extends Component> T detach(T c) { if (c.getParent() != null) c.getParent().remove(c); return c; }
 
     private static final class Cells implements LayoutManager {
         final int columns, gapX, gapY;
@@ -414,6 +412,12 @@ public final class Ui {
             }
         };
         p.setBackground(Theme.BG); return p;
+    }
+    private static BufferedImage backdrop;
+    /** The stadium at night behind the screens that take the whole window. It is kept, because they follow one another. */
+    static synchronized BufferedImage backdrop(int w, int h) {
+        if (backdrop == null || backdrop.getWidth() != w || backdrop.getHeight() != h) backdrop = cover(picture("fundo"), w, h, "none");
+        return backdrop;
     }
     static BufferedImage cover(BufferedImage image, int w, int h, String shade) {
         BufferedImage out = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice().getDefaultConfiguration().createCompatibleImage(w, h);
