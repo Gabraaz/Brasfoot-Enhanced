@@ -35,7 +35,7 @@ final class LineupScreens {
             Ui.card("Tática", keep, Ui.grid(2, 12, 10, Ui.labeled("Time automático", automatic), Ui.labeled("Estilo de jogo", Ui.input(Ui.<JComboBox<?>>field(s, "Bg"))), Ui.labeled("Marcação", Ui.input(Ui.<JComboBox<?>>field(s, "Bh"))), Ui.labeled("Ataques", Ui.input(Ui.<JComboBox<?>>field(s, "Bi"))))),
             Ui.card("Funções", null, board.jobs()));
         JCheckBox juniors = Ui.option(Ui.<JCheckBox>field(s, "Bd"), "Ver juniores"); JPanel list = Ui.col(0, Ui.grow(Ui.table(board.squad)), Ui.line(), Ui.pad(Ui.paragraph("Arraste ou clique em dois jogadores para trocar. Dois cliques levam para uma vaga livre."), 8, 14, 9, 14));
-        v.full("Escalação").subtitle(summary).close(Ui.<JButton>field(s, "Bo")).actions(Ui.secondary(Ui.<JButton>field(s, "vb"), "Táticas salvas", "clipboard-list"), Ui.primary(Ui.<JButton>field(s, "Bn"), "Jogar", "play"))
+        v.full("Escalação").subtitle(summary).close(Ui.<JButton>field(s, "Bo")).actions(Ui.secondary(Ui.<JButton>field(s, "vb"), "Táticas salvas", "clipboard-list"), Ui.primary(Ui.<JButton>field(s, "Bn"), "Jogar", "play")).enter(Ui.<JButton>field(s, "Bn"))
             .body(Ui.row(16, fill(board.pitch), fill(juniors.isVisible() ? Ui.sheet(Ui.row(10, Ui.heading("Elenco"), Ui.fill(), juniors), list) : Ui.sheet(list)), Ui.align(Ui.width(Ui.scrollColumn(side), SIDE), "fill")));
         board.refresh();
     }

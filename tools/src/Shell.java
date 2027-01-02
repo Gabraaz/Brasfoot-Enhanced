@@ -45,7 +45,11 @@ public final class Shell {
         SCREENS.put(frame, screen);
         frame.getContentPane().setBackground(Theme.BG);
         if (screen.getClass().getName().equals("a.eg")) { screen.setPreferredSize(null); frame.add(screen, constraint); }
-        else { View view = Screens.compose(screen); view.kind = View.Kind.FULL; frame.add(view.build(), constraint); }
+        else {
+            View view = Screens.compose(screen); view.kind = View.Kind.FULL; View.Root root = view.build(); frame.add(root, constraint);
+            // Without a focus inside it, the Enter and Esc keys would do nothing until the first click.
+            EventQueue.invokeLater(() -> { if (root.isShowing() && OPEN.isEmpty()) root.takeFocus(); });
+        }
         // Something may still be open above the screen that has just changed.
         for (Entry e : OPEN) if (e.host == frame) { place(frame, e.view.root); if (e.behind != null) { e.behind = screen; screen.setEnabled(false); } }
     }

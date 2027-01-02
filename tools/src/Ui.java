@@ -332,6 +332,7 @@ public final class Ui {
     /** Brasfoot's table inside its own scroll pane, ready to fill a sheet. Columns are placed with {@link Tables#layout}. */
     public static JComponent table(JScrollPane holder, JTable table) {
         clean(holder); table.setFillsViewportHeight(true); table.setShowGrid(false); table.setIntercellSpacing(new Dimension(0, 0));
+        holder.setLayout(new ScrollPaneLayout.UIResource() { @Override public void layoutContainer(Container p) { Tables.settle(table); super.layoutContainer(p); } });
         JPanel p = new JPanel(new BorderLayout()) { @Override public void doLayout() { Tables.fit(table, getWidth()); super.doLayout(); } };
         p.setOpaque(false); p.add(holder); return p;
     }

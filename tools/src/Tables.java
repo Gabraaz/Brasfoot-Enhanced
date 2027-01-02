@@ -38,17 +38,21 @@ public final class Tables {
         if (known instanceof Layout) return (Layout) known;
         Layout layout = new Layout(table);
         table.putClientProperty(LAYOUT, layout);
-        table.addPropertyChangeListener(e -> { if ("model".equals(e.getPropertyName()) || "columnModel".equals(e.getPropertyName())) layout.apply(); });
+        table.addPropertyChangeListener(e -> { if ("model".equals(e.getPropertyName()) || "columnModel".equals(e.getPropertyName())) { layout.place(); EventQueue.invokeLater(layout::settle); } });
         return layout;
     }
 
     /** Called with the room a table is about to get, before it is painted. */
-    static void fit(JTable table, int width) { Object layout = table.getClientProperty(LAYOUT); if (layout instanceof Layout && width > 0) ((Layout) layout).fit(width); }
+    static void fit(JTable table, int width) { settle(table); Object layout = table.getClientProperty(LAYOUT); if (layout instanceof Layout && width > 0) ((Layout) layout).fit(width); }
+    /** Called before the table is laid out and painted with a new model. */
+    static void settle(JTable table) { Object layout = table.getClientProperty(LAYOUT); if (layout instanceof Layout) ((Layout) layout).settle(); }
 
     public static final class Layout {
         private static final class Column { int index = -1, align = -1; String from, title, hint; int width, above; boolean grows, hidden, badge; TableCellRenderer renderer; TableColumn away; }
         private final JTable table;
         private final java.util.List<Column> columns = new ArrayList<>();
+        /** There are columns to be taken out. */
+        private boolean pending;
         private Layout(JTable table) { this.table = table; }
         private Column add(Object key) {
             Column c = new Column();
@@ -74,7 +78,9 @@ public final class Tables {
         public Layout badge() { columns.get(columns.size() - 1).badge = true; return this; }
         /** Leaves it out while the table is narrower than this. Use it on the columns that matter least. */
         public Layout above(int tableWidth) { columns.get(columns.size() - 1).above = tableWidth; return this; }
-        public JTable apply() {
+        public JTable apply() { place(); settle(); return table; }
+        /** Gives every column its place. None leaves yet: right after a new model Brasfoot still uses all of them by number. */
+        private void place() {
             table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
             TableColumnModel model = table.getColumnModel();
             for (Column c : columns) {
@@ -84,15 +90,19 @@ public final class Tables {
                     if (c.index >= 0 ? x.getModelIndex() == c.index : x.getModelIndex() < table.getModel().getColumnCount() && c.from.equals(table.getModel().getColumnName(x.getModelIndex()))) real = x;
                 }
                 if (real == null) continue;
-                if (c.hidden) { model.removeColumn(real); continue; }
+                if (c.hidden) { c.away = real; continue; }
                 PLACED.put(real, true);
                 if (c.title != null) real.setHeaderValue(c.title);
                 real.setMinWidth(c.grows ? Math.min(60, c.width) : c.width); real.setMaxWidth(c.grows ? 10000 : c.width); real.setPreferredWidth(c.width);
                 real.setCellRenderer(c.renderer != null ? c.renderer : new Native(real.getCellRenderer()));
             }
-            if (table.getWidth() > 0) fit(table.getWidth());
+            pending = true;
             if (table.getTableHeader() == null) for (Column c : columns) if (!c.hidden && c.title != null && !c.title.isEmpty()) { header(table); break; }
-            return table;
+        }
+        private void settle() {
+            if (!pending) return;
+            pending = false; for (Column c : columns) if (c.hidden && c.away != null) { table.getColumnModel().removeColumn(c.away); c.away = null; }
+            if (table.getWidth() > 0) fit(table.getWidth());
         }
         private void fit(int width) {
             TableColumnModel model = table.getColumnModel();
