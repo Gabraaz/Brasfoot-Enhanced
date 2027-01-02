@@ -395,6 +395,8 @@ final class ClubScreens {
                     quoteArea.add(Ui.muted("Caixa restante após iniciar a obra: " + Game.money(club.kb() - cost)));
                 }
             }
+            // Brasfoot hides the button without a quote and refuses in a message box without the money.
+            buildBtn.setVisible(true); buildBtn.setEnabled(added > 0 && club.kb() >= Ui.<Integer>field(s, "Ct"));
             quoteArea.revalidate(); quoteArea.repaint();
         };
         // The quote follows the numbers, so its button is not needed.
