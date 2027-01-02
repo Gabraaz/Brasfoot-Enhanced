@@ -17,7 +17,7 @@ final class ClubScreens {
     private static final Color[] SECTOR_TONES = { Theme.ACCENT, Theme.INFO, Theme.WARNING, Theme.MUTED };
     private static final int[] EXPAND_STEPS = { 500, 1000, 250, 50 };
     private static final String[][] POSITIONS = { { "Goleiros", "G" }, { "Laterais", "L" }, { "Zagueiros", "Z" }, { "Meias", "M" }, { "Atacantes", "A" } };
-    private static final String[] SCORE_COLORS = { "#14191b", "#13049c", "#860f14" };
+    static final String[] SCORE_COLORS = { "#14191b", "#13049c", "#860f14" };
     private static final String[] SCORE_NAMES = { "Preto", "Azul", "Vermelho" };
 
     private ClubScreens() {}
@@ -938,7 +938,7 @@ final class ClubScreens {
                 Ui.labeled("Pênaltis sem humanos", aiPens)),
             Ui.labeled("Avisar mudanças de técnicos", coachMoves),
             Ui.line(),
-            optionNote(homeBold, "Destacar eventos do time da casa", "Exibe em negrito os lances do mandante na narração."));
+            optionNote(homeBold, "Destacar eventos do time da casa", "Na partida, os lances do mandante aparecem em negrito na lista de jogos."));
 
         JPanel autoCard = Ui.card("Automático", null,
             Ui.labeled("Aviso de término de contrato", contractWarn),

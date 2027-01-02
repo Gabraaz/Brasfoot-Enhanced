@@ -1,0 +1,10 @@
+# The live match: a new competition starts, a minute has passed, or a card is about to cover the match.
+a/dV Y(Ljava/util/ArrayList;)V end MatchLive.started
+a/dV qa()V end MatchLive.minute
+a/dV e(IZ)V begin MatchLive.refresh
+a/dV a(Lcomponents/v;Lbest/A;)V begin MatchLive.refresh
+a/dV b(Lcomponents/v;Lbest/A;)V begin MatchLive.refresh
+a/dV g(Lbest/I;)V begin MatchLive.refresh
+# The penalty shootout: somebody steps up, and somebody has kicked.
+a/bg nL()V end MatchPenalties.kick
+a/bg nM()V end MatchPenalties.kick
