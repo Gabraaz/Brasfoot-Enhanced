@@ -52,7 +52,8 @@ public final class CareerStartTest {
         best.S.aY(10);a.jH screen=WINDOW.screen(a.jH.class);((JComboBox<?>)TransferNegotiation.field(screen,"afG")).setSelectedIndex(format);
         @SuppressWarnings("unchecked")List<Object> teams=(List<Object>)TransferNegotiation.field(screen,"afC");
         for(Object club:c.a.SR.P())if(teams.size()<FRIENDLY_CUP[format]&&!teams.contains(club))teams.add(club);
-        ((JButton)TransferNegotiation.field(screen,"Bw")).doClick(0);
+        // The teams went straight to the list, so the screen has not turned its button on yet.
+        JButton begin=(JButton)TransferNegotiation.field(screen,"Bw");begin.setEnabled(true);begin.doClick(0);
     }
     private static long days(int kind){return ((List<?>)c.a.SR.R()).stream().filter(day->((best.a)day).b()==kind).count();}
     /** Once the Super Mundial has matches this year, the friendly tournament leaves its days alone. */

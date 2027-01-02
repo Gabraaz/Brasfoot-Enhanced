@@ -58,9 +58,10 @@ final class MarketScreens {
             Ui.grow(Ui.align(Ui.sheet(Ui.row(12, Ui.heading("Jogadores"), found, Ui.fill(), club), list), "fill"))));
         search.run();
     }
-    private static JPanel pick(Object from, String name, String field, Timer soon) { JComboBox<?> c = Ui.input(Ui.<JComboBox<?>>field(from, field)); c.addActionListener(e -> soon.restart()); return Ui.labeled(name, c); }
-    private static JPanel range(Object from, String name, String slider, String value, Timer soon) { components.aa r = Ui.range(Ui.field(from, slider)); r.addChangeListener(e -> soon.restart()); return Ui.labeled(name, Ui.size(Ui.strong(Ui.<JLabel>field(from, value)), Theme.BODY, true), r); }
-    private static JCheckBox check(Object from, String field, String name, Timer soon) { JCheckBox c = Ui.option(Ui.<JCheckBox>field(from, field), name); c.addActionListener(e -> soon.restart()); return c; }
+    // The call-up of a national team has the same filters of Brasfoot and uses these three too.
+    static JPanel pick(Object from, String name, String field, Timer soon) { JComboBox<?> c = Ui.input(Ui.<JComboBox<?>>field(from, field)); c.addActionListener(e -> soon.restart()); return Ui.labeled(name, c); }
+    static JPanel range(Object from, String name, String slider, String value, Timer soon) { components.aa r = Ui.range(Ui.field(from, slider)); r.addChangeListener(e -> soon.restart()); return Ui.labeled(name, Ui.size(Ui.strong(Ui.<JLabel>field(from, value)), Theme.BODY, true), r); }
+    static JCheckBox check(Object from, String field, String name, Timer soon) { JCheckBox c = Ui.option(Ui.<JCheckBox>field(from, field), name); c.addActionListener(e -> soon.restart()); return c; }
 
     /** Columns shared by the lists of players of the market. */
     private static void columns(JTable table) {
