@@ -137,7 +137,7 @@ final class MatchParts {
         }
         @Override protected void paintComponent(Graphics g) {
             int w = getWidth(), h = getHeight(); g.setColor(back); g.fillRect(0, 0, w, h);
-            if (game == null) { if (title != null) AgendaGames.text(this, g, title, Theme.BODY, true, Theme.MUTED, 14, h - 10, w - 28); return; }
+            if (game == null) { if (title != null) AgendaGames.text(this, g, title, Theme.BODY, true, Theme.MUTED, 18, h - 10, w - 32); return; }
             boolean wide = live && w >= WIDE, below = live && !wide; int middle = w / 2, line = below ? 14 : h / 2, side = wide ? 250 : 12, base = line + 5;
             int[] p = game.hQ(); boolean penalties = !live && p[0] >= 0 && p[1] >= 0; int half = penalties ? 48 : 30;
             if (own) { g.setColor(Theme.ACCENT); g.fillRect(0, 0, 3, h); }
