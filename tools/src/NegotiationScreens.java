@@ -43,7 +43,7 @@ final class NegotiationScreens {
             minimum = sellerMinimum(ctx, variation); floor = sellerFloor(ctx, minimum); maximum = Math.max(buyerMaximum(ctx, variation), (int) Math.min(Math.max(0, b.kb()), received));
             offer = amount(Math.max(1, incoming ? received : ctx.listed ? ctx.asking : ctx.market), Integer.MAX_VALUE - 1000); wage = amount(Math.min(100000000, ctx.salary), 100000000);
             counter = incoming ? received : ctx.listed ? ctx.asking : 0; buyerOffer = incoming ? received : 0;
-            ChangeListener typed = e -> { warning.setText(" "); interest(); }; offer.addChangeListener(typed); wage.addChangeListener(typed);
+            ChangeListener typed = e -> { ready(); interest(); }; offer.addChangeListener(typed); wage.addChangeListener(typed);
             Ui.quiet(close, incoming ? "Recusar" : "Desistir", null); Ui.secondary(accept, "Aceitar", null); Ui.primary(send, incoming ? "Enviar contraproposta" : "Enviar proposta", "send");
             send.addActionListener(e -> safely(this::submit)); accept.addActionListener(e -> safely(this::accept)); close.addActionListener(e -> leave());
             match.addActionListener(e -> (contract ? wage : offer).setValue(counter));
@@ -51,7 +51,7 @@ final class NegotiationScreens {
             Ui.Card chat = new Ui.Card(new BorderLayout()); chat.color(Theme.BG);
             chat.add(Ui.pad(Ui.row(12, Ui.grow(Ui.strong("Conversa")), round), 12, 16, 10, 16), BorderLayout.NORTH); chat.add(Ui.scrollColumn(Ui.pad(talk, 2, 16, 16, 16)));
             v.card(incoming ? "Proposta recebida" : "Negociação", 900).close(this::leave).enter(send).body(Ui.col(16, who, Ui.line(), Ui.row(24, Ui.width(Ui.align(form, "fill"), 340), Ui.height(Ui.grow(chat), 330)))).footer(close, accept, send);
-            clubs(); interest();
+            clubs(); interest(); ready();
             if (record[0] > TransferNegotiation.day()) { stop(); long days = record[0] - TransferNegotiation.day(); say(incoming ? buyer : seller, "Vocês já conversaram sobre este jogador. A próxima conversa só pode acontecer em " + days + (days == 1 ? " dia" : " dias") + " do jogo.", null); }
             else if (incoming) say(buyer, "Oferece " + Game.money(received) + " por " + player.getNome() + ".", null);
             else if (ctx.listed) say(seller, player.getNome() + " está à venda por " + Game.money(counter) + ".", null);
@@ -119,8 +119,12 @@ final class NegotiationScreens {
         private boolean valid() {
             if (finished || !started && record[0] > TransferNegotiation.day()) return false;
             if (player.fg() != seller || !seller.kc().contains(player) || buyer.kc().contains(player)) { reject(seller, "O jogador já mudou de clube."); return false; }
-            if (buyer.kc().size() >= 30) { reject(buyer, incoming ? buyer.getNome() + " já tem 30 jogadores, o limite do elenco." : "Seu elenco já tem 30 jogadores, o limite."); return false; }
-            return true;
+            return ready();
+        }
+        /** A full squad does not end the conversation: it can go on when there is room, without the pause between two negotiations. */
+        private boolean ready() {
+            boolean full = buyer.lh(); send.setEnabled(!full || incoming); accept.setEnabled(!full);
+            warning.setText(!full ? " " : incoming ? buyer.getNome() + " está com o elenco cheio." : "Seu elenco está cheio: 35 jogadores."); return !full;
         }
         private void reject(ah who, String text) { begin(); stop(); say(who, text, Theme.DANGER); result("Sem acordo", false, Ui.paragraph("Uma nova conversa sobre este jogador só depois de " + COOLDOWN_DAYS + " dias do jogo.")); }
 

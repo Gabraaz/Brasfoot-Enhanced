@@ -59,6 +59,8 @@ public final class Shell {
         return chosen == 1 && options == JOptionPane.OK_CANCEL_OPTION ? JOptionPane.CANCEL_OPTION : chosen;
     }
     public static void showMessageDialog(Component parent, Object message, String title, int type) {
+        // Two old messages still give the limits of other versions of the game.
+        message = String.valueOf(message).replaceFirst("Limite de 3[02] jogadores", "Limite de 35 jogadores");
         // Brasfoot announces a purchase with the same warning of a refusal.
         boolean good = String.valueOf(message).endsWith("realizada"), bad = type == JOptionPane.ERROR_MESSAGE, care = type == JOptionPane.WARNING_MESSAGE;
         ask(title == null || title.trim().isEmpty() ? bad || care ? "Atenção" : "Aviso" : title, String.valueOf(message), good ? "circle-check" : bad ? "circle-alert" : care ? "triangle-alert" : "info", good ? Theme.ACCENT : bad ? Theme.DANGER : care ? Theme.WARNING : Theme.INFO, "OK");

@@ -64,18 +64,19 @@ final class LineupScreens {
 
     private static void substitutions(JComponent s, View v) {
         LineupBoard board = new LineupBoard(s, true); best.I game = board.game(); boolean during = !Ui.<Boolean>field(s, "Dg"), plays = game.hc().jZ() || game.hd().jZ(), numbers = Ui.<components.v>field(s, "Db").ei();
-        JLabel summary = summary(), manager = Ui.strong(""), hint = Ui.muted(""), first = Ui.muted(Ui.<JLabel>field(s, "Dl"));
+        JLabel summary = summary(), manager = Ui.strong(""), hint = Ui.muted("");
         JPanel home = club(s, "zO", "DB", "Dw", game.hc()), away = club(s, "zP", "DC", "Dx", game.hd());
         MatchParts.Feed feed = new MatchParts.Feed(true); MatchParts.Numbers figures = new MatchParts.Numbers(); figures.show(game);
         board.onChange(() -> {
             boolean left = board.club() == game.hc(); summary.setText(board.club().getNome() + ", " + board.summary()); manager.setText(board.club().ka() == null ? "-" : board.club().ka().dS()); hint.setText(board.editable() ? "Arraste ou clique em quem sai e em quem entra." : "Você só observa este time."); Ui.<JLabel>field(s, left ? "DB" : "DC").setText(board.formation());
             for (JPanel side : new JPanel[] { home, away }) ((Ui.Card) side).color((side == home) == left ? Theme.SELECTED : Theme.RAISED);
             for (String name : new String[] { "zO", "zP" }) Ui.<JLabel>field(s, name).setBorder(null);
-            first.setVisible(!first.getText().isEmpty()); feed.show(game);
+            feed.show(game);
         });
         JLabel minute = Ui.strong(Ui.<JLabel>field(s, "Dv")), half = Ui.muted(Ui.<JLabel>field(s, "DE")); minute.setText(during ? minute.getText() : "Intervalo"); if (during) half.setText(half.getText() + " tempo");
         JLabel stadium = detail(s, "Cg", "stadium", "Estádio"), crowd = detail(s, "Dy", "users", null), income = detail(s, "Dz", "banknote", "Renda"); if (game.hU() > 0) crowd.setText(Game.number(game.hU()));
-        JPanel score = Ui.card(8, Ui.row(8, Ui.icon(minute, "clock", 16), half, Ui.fill(), first), home, away, 2, stadium, Ui.row(18, crowd, income));
+        String leg = MatchParts.firstLeg(game); JLabel first = leg == null ? null : Ui.muted(leg); if (first != null) Ui.icon(first, "history", 15).setIconTextGap(6);
+        JPanel score = Ui.card(8, Ui.row(8, Ui.icon(minute, "clock", 16), half), home, away, 2, first, stadium, Ui.row(18, crowd, income));
         CardLayout cards = new CardLayout(); JPanel pages = Ui.panel(cards); Ui.Tabs tabs = Ui.tabs();
         page(tabs, cards, pages, "Lances", Ui.scrollColumn(feed));
         if (numbers) page(tabs, cards, pages, "Números", Ui.scrollColumn(Ui.pad(Ui.col(0, figures), 14, 18, 16, 18)));

@@ -36,6 +36,11 @@ public final class NegotiationTest {
         c.a.SR.bb().add(java.util.Calendar.DAY_OF_MONTH, NegotiationRules.COOLDOWN_DAYS);
         check(!deal(wanted, buyer, 0, null).finished, "The pause ends in days of the game");
 
+        ah full = club(4, true, 100000000); while (full.kc().size() < 34) player(full);
+        F last = player(seller); NegotiationScreens.Deal room = deal(last, full, 0, null); check(room.send.isEnabled(), "A squad of 34 players still has room");
+        player(full); room = deal(last, full, 0, null); room.send.doClick(0);
+        check(!room.send.isEnabled() && !room.started && last.fg() == seller && TransferNegotiation.state(last, seller, full)[0] <= TransferNegotiation.day(), "A full squad stops the offer without using up the conversation");
+
         ah other = club(3, false, 100000000); F mine = player(buyer); Offer offer = new Offer(); NegotiationScreens.Deal sell = deal(mine, other, 5000000, offer);
         sell.offer.setValue(sell.maximum); sell.send.doClick(0); if (mine.fg() != other) sell.accept.doClick(0);
         check(mine.fg() == other && offer.Nv, "A received offer can be answered with another price");
