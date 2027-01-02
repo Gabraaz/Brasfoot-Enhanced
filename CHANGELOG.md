@@ -1,5 +1,11 @@
 # Histórico de mudanças
 
+## 2.0.1 (02/01/2027)
+
+**Corrigido**
+- Ao trocar de aba pelo menu do alto, a tela do Elenco piscava entre uma aba e outra.
+- Algumas telas apareciam pela metade e se ajeitavam em seguida, como a partida, o Patrocínio e o ranking de técnicos. Agora toda tela já aparece pronta.
+
 ## 2.0.0 (02/01/2027)
 
 O jogo inteiro foi redesenhado e agora tem um visual só. As telas antigas do Brasfoot não aparecem mais.

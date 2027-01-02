@@ -13,7 +13,8 @@ import javax.swing.*;
 
 /**
  * Plays a copy of the game, from a new career to a few rounds, and looks at every screen on the way: a single window, every screen
- * in the new look, and nothing that a person could not read, reach or find. The pictures stay in the output folder.
+ * in the new look, nothing that a person could not read, reach or find, and no incomplete picture while one gives its place to
+ * another. The pictures stay in the output folder.
  * Arguments: folder of the game, size of the window, output folder, rounds to play.
  */
 public final class InterfaceTest {
@@ -24,10 +25,12 @@ public final class InterfaceTest {
         { "preferencias", "rv" }, { "sobre", "rp" }, { "numeracao", "qM" }, { "emprestados", "qO" }, { "retrospecto", "qP" }, { "cores", "qQ" }, { "contrato", "qS" }, { "financas", "qT" }, { "aposentar", "qW" }, { "vender", "qX" },
         { "juniores", "qY" }, { "estadio", "ra" }, { "tabelas", "qV" }, { "mensagens", "rm" }, { "estatisticas", "qC" }, { "procura", "dn", "1" }, { "times", "G", "null" }
     };
+    private static final String[] SECTIONS = { "Agenda", "Tabelas", "Estádio", "Juniores", "Times", "Procura", "Técnicos", "História", "Patrocínio", "Elenco" };
     private static final String[] WAYS_OUT = { "Bater", "Continuar", "Fechar", "OK", "Recusar", "Encerrar", "Próxim", "Avançar", "Iniciar", "Rejeitar", "Voltar", "Não", "Cancelar", "Jogar" };
     private static final Set<String> FOUND = new LinkedHashSet<>();
     private static Path output;
     private static int pictures;
+    private static Camera camera;
     private InterfaceTest() {}
 
     public static void main(String[] args) throws Exception {
@@ -36,12 +39,12 @@ public final class InterfaceTest {
         System.setErr(new PrintStream(new FileOutputStream(output.resolve("erros.txt").toFile()), true, "UTF-8") { @Override public void println(Object o) { super.println(o); if (o instanceof Throwable) problem("ERRO | " + o); } });
         Thread limit = new Thread(() -> { try { Thread.sleep(170000); } catch (InterruptedException e) { return; } said.println("Interface " + args[1] + ": passou do tempo em " + where()); Runtime.getRuntime().halt(1); }); limit.setDaemon(true); limit.start();
         Toolkit.getDefaultToolkit().addAWTEventListener(e -> { if (e.getSource() instanceof JDialog && e.getID() == HierarchyEvent.HIERARCHY_CHANGED && ((JDialog) e.getSource()).isShowing()) problem("JANELA SOLTA | " + e.getSource().getClass().getName()); }, AWTEvent.HIERARCHY_EVENT_MASK);
-        SponsorshipLauncher.main(new String[0]);
+        SponsorshipLauncher.main(new String[0]); ask(() -> { RepaintManager.setCurrentManager(camera = new Camera()); return null; });
         try {
             newCareer(Integer.parseInt(size[0]), Integer.parseInt(size[1]));
             look("principal");
             for (String[] s : SCREENS) { int open = open().size(); act(() -> Ui.call(career(), s[1], Arrays.stream(s).skip(2).map(InterfaceTest::value).toArray())); if (ask(() -> open().size()) == open) problem("NAO ABRIU | " + s[0]); else look(s[0]); leaveAll(); }
-            play(rounds);
+            trip(); play(rounds);
         } catch (Throwable stopped) { problem("PAROU | " + where() + " | " + stopped); stopped.printStackTrace(); }
         for (String p : FOUND) said.println("  " + p);
         said.println("Interface " + args[1] + ": " + pictures + " telas vistas, " + FOUND.size() + " problemas. Fotos em " + output);
@@ -60,7 +63,7 @@ public final class InterfaceTest {
         act(() -> { a.bV coach = (a.bV) screen("a.bV"); Ui.<JTextField>field(coach, "uf").setText("Teste"); coach.or(); if (c.a.SR.isJogaRegionais()) best.p.dh(); c.a.SR.setUsaSons(false); coach.AB(); });
         play(0);
     }
-    private static void resize(int width, int height) throws Exception { ask(() -> { JFrame f = Shell.host(); f.setExtendedState(Frame.NORMAL); f.setBounds(0, 0, width, height); f.validate(); return null; }); }
+    private static void resize(int width, int height) throws Exception { ask(() -> { camera.appeared = 0; JFrame f = Shell.host(); f.setExtendedState(Frame.NORMAL); f.setBounds(0, 0, width, height); f.validate(); return null; }); }
     /** Goes on until that many rounds end on the main screen, answering whatever appears in between. */
     private static void play(int rounds) throws Exception {
         long end = System.currentTimeMillis() + 90000; Set<String> seen = new HashSet<>(); int played = 0;
@@ -77,6 +80,13 @@ public final class InterfaceTest {
             else press(WAYS_OUT);
         }
         throw new IllegalStateException("as rodadas não terminaram");
+    }
+    /** From one section to the next by the bar at the top: the window goes straight to the new page. */
+    private static void trip() throws Exception {
+        for (String section : SECTIONS) {
+            camera.painted.clear(); act(() -> button(career(), section).doClick(0));
+            if (camera.painted.size() != 1) problem("PASSOU POR OUTRA TELA | " + section + " | " + camera.painted);
+        }
     }
     /** The first known answer on the screen in front; its X when there is none. */
     private static void press(String[] words) throws Exception {
@@ -116,12 +126,32 @@ public final class InterfaceTest {
     private static JComponent career() { JComponent s = Shell.career(); if (s == null) throw new IllegalStateException("fora da tela principal"); return s; }
     private static JComponent screen(String type) { JComponent s = Shell.front(); return s != null && s.getClass().getName().equals(type) ? s : null; }
 
+    /** Looks at the window after each painting. A screen that still changes just after appearing was shown before it was ready. */
+    private static final class Camera extends Painter {
+        final List<String> painted = Collections.synchronizedList(new ArrayList<>());
+        long appeared; private String shown = ""; private int[] last = {}; private boolean busy;
+        @Override public void paintDirtyRegions() {
+            super.paintDirtyRegions();
+            if (busy || held != null || Shell.host() == null) return;
+            busy = true; try { compare(Shell.host().getRootPane(), where()); } finally { busy = false; }
+        }
+        private void compare(JRootPane window, String now) {
+            int w = window.getWidth() / 2, h = window.getHeight() / 2, changed = 0; if (w < 1 || h < 1) return;
+            BufferedImage image = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB); Graphics2D g = image.createGraphics(); g.scale(.5, .5); window.paint(g); g.dispose();
+            int[] all = image.getRaster().getPixels(0, 0, w, h, (int[]) null); if (all.length != last.length) changed = all.length; else for (int i = 0; i < all.length; i++) if (Math.abs(all[i] - last[i]) > 24) changed++;
+            last = all; if (changed < 40) return;
+            long time = System.nanoTime(); if (!now.equals(shown)) { shown = now; appeared = time; painted.add(now); return; }
+            // The match changes by itself.
+            if (appeared != 0 && time - appeared < 400_000_000L && !now.contains("a.dV")) problem("APARECEU INCOMPLETA | " + now + " | mudou " + changed / 3 + " pontos depois de " + (time - appeared) / 1000000 + " ms");
+        }
+    }
+
     // ------------------------------------------------------------------ waiting
 
     private static <T> T ask(Callable<T> question) throws Exception { if (EventQueue.isDispatchThread()) return question.call(); FutureTask<T> t = new FutureTask<>(question); EventQueue.invokeLater(t); return t.get(20, TimeUnit.SECONDS); }
     private interface Step { void run() throws Exception; }
     /** A click may open a screen and wait for it to close, so nobody waits for the click itself. */
-    private static void act(Step step) throws Exception { EventQueue.invokeLater(() -> { try { step.run(); } catch (Throwable t) { while (t.getCause() != null) t = t.getCause(); problem("ERRO | " + where() + " | " + t); t.printStackTrace(); } }); settle(); }
+    private static void act(Step step) throws Exception { EventQueue.invokeLater(() -> { if (camera != null) camera.appeared = 0; try { step.run(); } catch (Throwable t) { while (t.getCause() != null) t = t.getCause(); problem("ERRO | " + where() + " | " + t); t.printStackTrace(); } }); settle(); }
     private static void settle() throws Exception { String last = ""; for (int same = 0; same < 3; ) { Thread.sleep(40); String now = where(); same = now.equals(last) ? same + 1 : 0; last = now; } }
     private static void until(String what, Callable<Boolean> ready) throws Exception { for (long end = System.currentTimeMillis() + 30000; !ask(ready); Thread.sleep(40)) if (System.currentTimeMillis() > end) throw new IllegalStateException("não apareceu: " + what); settle(); }
 

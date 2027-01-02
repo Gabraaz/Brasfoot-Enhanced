@@ -20,8 +20,6 @@ public final class Shell {
     /** From the bottom to the top. Only touched by the event thread. */
     private static final List<Entry> OPEN = new ArrayList<>();
     private static final Map<JFrame, JComponent> SCREENS = new WeakHashMap<>();
-    /** The page that was just left, still painted until the next one is ready. */
-    private static View.Root ghost;
     private static boolean leaving;
     private Shell() {}
 
@@ -42,7 +40,7 @@ public final class Shell {
         JComponent screen = holder instanceof Container && ((Container) holder).getComponentCount() == 1 && !holder.getClass().getName().startsWith("a.") ? (JComponent) ((Container) holder).getComponent(0) : (JComponent) holder;
         while (screen instanceof JScrollPane || screen instanceof JViewport) screen = (JComponent) (screen instanceof JScrollPane ? ((JScrollPane) screen).getViewport().getView() : ((JViewport) screen).getView());
         if (screen.getClass().getName().startsWith("components.") && screen.getComponentCount() == 1) screen = (JComponent) screen.getComponent(0);
-        SCREENS.put(frame, screen);
+        Painter.hold(frame); SCREENS.put(frame, screen);
         frame.getContentPane().setBackground(Theme.BG);
         if (screen.getClass().getName().equals("a.eg")) { screen.setPreferredSize(null); frame.add(screen, constraint); }
         else {
@@ -110,8 +108,8 @@ public final class Shell {
         for (Entry e : OPEN) if (!e.view.canLeave()) return; // Brasfoot is waiting for an answer there.
         leaving = true;
         try { for (int i = OPEN.size() - 1; i >= 0; i--) if (i < OPEN.size()) OPEN.get(i).view.leave(); } finally { leaving = false; }
-        if (!OPEN.isEmpty()) { dropGhost(); return; }
-        EventQueue.invokeLater(() -> { try { action.run(); } finally { if (OPEN.isEmpty()) { dropGhost(); Nav.sync(); focusScreen(host()); } } });
+        if (!OPEN.isEmpty()) return;
+        EventQueue.invokeLater(() -> { try { action.run(); } finally { if (OPEN.isEmpty()) { Nav.sync(); focusScreen(host()); } } });
     }
 
     // ------------------------------------------------------------------ opening and closing
@@ -136,6 +134,7 @@ public final class Shell {
     private static Entry open(JDialog dialog, View ready) {
         JFrame host = host();
         if (host == null) return null;
+        Painter.hold(host);
         JComponent screen = dialog == null ? null : content(dialog);
         View view = ready != null ? ready : Screens.compose(screen, dialog.getSize());
         if (ready == null) GameSpeed.beforeShow(view);
@@ -146,7 +145,7 @@ public final class Shell {
         JLayeredPane layers = host.getLayeredPane(); watch(host);
         View.Root root = view.build();
         layers.add(root, JLayeredPane.PALETTE_LAYER, 0); place(host, root); root.validate();
-        OPEN.add(entry); dropGhost(); Nav.sync(); layers.repaint(root.getX(), root.getY(), root.getWidth(), root.getHeight());
+        OPEN.add(entry); Nav.sync(); layers.repaint();
         root.takeFocus();
         return entry;
     }
@@ -157,17 +156,14 @@ public final class Shell {
     }
     private static void close(Entry entry) {
         if (entry.done) return;
-        entry.done = true;
-        int at = OPEN.indexOf(entry); OPEN.remove(entry);
-        View.Root root = entry.view.root;
-        if (leaving && at == OPEN.size() && ghost == null && entry.view.kind != View.Kind.CARD) ghost = root; else drop(root);
+        entry.done = true; OPEN.remove(entry);
+        Painter.hold(entry.host);
+        Container layers = entry.view.root.getParent(); if (layers != null) { layers.remove(entry.view.root); layers.repaint(); }
         if (entry.behind != null) entry.behind.setEnabled(true);
         if (entry.loop != null) entry.loop.exit();
         entry.closed.countDown();
         if (!leaving) { Nav.sync(); if (OPEN.isEmpty()) { if (entry.focus == null || !entry.focus.isShowing() || !entry.focus.requestFocusInWindow()) focusScreen(entry.host); } else if (entry.focus == null || !entry.focus.isShowing() || !entry.focus.requestFocusInWindow()) OPEN.get(OPEN.size() - 1).view.root.takeFocus(); }
     }
-    private static void drop(Component root) { Container p = root.getParent(); if (p != null) { Rectangle r = root.getBounds(); p.remove(root); p.repaint(r.x, r.y, r.width, r.height); } }
-    private static void dropGhost() { if (ghost != null) { View.Root old = ghost; ghost = null; drop(old); } }
     private static void focusScreen(JFrame host) { JComponent s = host == null ? null : SCREENS.get(host); if (s == null) return; if (s.getClass().getName().equals("a.eg")) Ui.<JTable>field(s, "Iy").requestFocusInWindow(); else s.requestFocusInWindow(); }
 
     // ------------------------------------------------------------------ the window

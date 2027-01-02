@@ -57,6 +57,7 @@ public final class Theme {
         FlatLaf.setPreferredFontFamily("Segoe UI");
         FlatLaf.setPreferredSemiboldFontFamily("Segoe UI Semibold");
         FlatDarkLaf.setup();
+        RepaintManager.setCurrentManager(new Painter());
         Font text = font(CONTROL, false);
         for (String key : new String[] { "defaultFont", "Button.font", "ComboBox.font", "TextField.font", "Label.font", "CheckBox.font", "RadioButton.font", "List.font", "MenuItem.font", "Spinner.font", "TabbedPane.font", "TextArea.font" })
             UIManager.put(key, new javax.swing.plaf.FontUIResource(text));

@@ -72,15 +72,13 @@ public final class GameSpeed {
             // The first paint of a screen is by far the slowest one, so it happens off screen.
             Graphics2D rehearsal=new BufferedImage(Math.max(1,frame.getWidth()),Math.max(1,frame.getHeight()),BufferedImage.TYPE_INT_RGB).createGraphics();
             try{frame.getRootPane().paint(rehearsal);}finally{rehearsal.dispose();}
-            frame.setVisible(true);frame.getRootPane().repaint();paintNow(frame);
+            frame.setVisible(true);frame.getRootPane().repaint();Painter.now(frame);
         }else frame.setVisible(visible);
     }
-    /** Paints what is pending without waiting for the current action to finish. */
-    private static void paintNow(Component any){RepaintManager screen=RepaintManager.currentManager(any);screen.validateInvalidComponents();screen.paintDirtyRegions();}
 
     /** Replaces the automatic save after each round: the main screen is painted first and only then the game is saved. */
     public static void autoSave(Object mainScreen){
-        paintNow((Component)mainScreen);
+        Painter.now((Component)mainScreen);
         autoSaving=true;
         try{((a.eg)mainScreen).ru();}finally{autoSaving=false;}
     }

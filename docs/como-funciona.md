@@ -85,11 +85,13 @@ O caminho de uma tela:
 3. `Screens` procura quem redesenha aquela classe e entrega o painel a esse método, junto com uma `View` vazia.
 4. O método pega os componentes do painel (`Ui.field(tela, "campo")`), dá a cada um o seu papel (título, botão principal, tabela) e monta o novo desenho.
 5. A `View` entra na janela principal, e quem chamou continua esperando ela fechar, como antes.
+6. Até a tela nova ficar pronta, o `Painter` mantém na janela a última imagem completa.
 
 | Arquivo | Papel |
 | --- | --- |
 | `Theme` | Cores, letras e tamanhos. Os pedidos de cor do jogo passam por aqui e viram a cor equivalente do tema, sempre legível. Usa a biblioteca FlatLaf |
 | `Shell` | A janela única: abre, fecha e empilha as telas, e mostra perguntas e avisos |
+| `Painter` | Segura a pintura durante a troca: a janela passa de uma tela completa para outra completa |
 | `View` | Uma tela: página, cartão no meio ou janela inteira. Cuida do cabeçalho, do X, do Esc e do Enter |
 | `Nav` | Barra do alto, abas de cada seção e teclas de atalho |
 | `Screens` | A lista de quem redesenha cada tela |
@@ -119,6 +121,8 @@ Os ícones são do projeto Lucide, guardados em `tools/resources/icons.txt` como
 - As trocas de tela sem espera e as correções do começo de carreira, explicadas nesta página.
 
 A tela antiga não pode aparecer nem por um instante. Por isso tudo é montado antes do primeiro desenho, nunca depois com um temporizador.
+
+O mesmo vale para uma tela pela metade. Muita coisa só termina alguns eventos depois de a tela entrar na janela: textos que quebram em linhas, cartões que dependem da linha escolhida, o foco. O `Painter` ignora os pedidos de pintura desde a saída da tela anterior e pinta tudo de uma vez quando a fila de eventos esvazia, ou no máximo 0,4 segundo depois. Não há tempo fixo de espera. Quem precisa pintar na hora, como o salvamento automático, chama `Painter.now`. O `InterfaceTest` fotografa cada pintura e reprova a tela que ainda muda logo depois de aparecer, ou uma troca pelo menu que passe por outra tela.
 
 ## Trocas de tela sem espera
 
