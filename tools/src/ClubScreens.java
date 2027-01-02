@@ -1175,11 +1175,17 @@ final class ClubScreens {
             Ui.paragraph(testers).hint(440));
         if (extra1.getText() != null && !extra1.getText().trim().isEmpty()) body.add(Ui.paragraph(extra1).hint(440));
         if (extra2.getText() != null && !extra2.getText().trim().isEmpty()) body.add(Ui.paragraph(extra2).hint(440));
+        body.add(Ui.line());
+        body.add(Ui.pair("Mod instalado", Ui.strong("Brasfoot Enhanced " + version())));
 
         v.card("Sobre", 500)
             .close(closeBtn).enter(closeBtn)
             .body(body)
             .footer(Ui.primary(closeBtn, "Fechar", null));
+    }
+
+    private static String version() {
+        try (Scanner text = new Scanner(ClubScreens.class.getResourceAsStream("version.txt"), "UTF-8")) { return text.next(); }
     }
 
     // ------------------------------------------------------------------ a.fw save as

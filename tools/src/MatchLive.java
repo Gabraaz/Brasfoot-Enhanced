@@ -67,7 +67,9 @@ public final class MatchLive {
 
     private void start() {
         row = Ui.<Integer>field(s, "GW"); mine = row < 0 ? null : (components.v) a.dV.class.cast(s).qi().get(row); goals = 0; goal = null;
-        JLabel phase = Ui.field(s, "Ht"); phase.setVisible(mine != null); change.setVisible(mine != null);
+        JLabel phase = Ui.field(s, "Ht"), title = Ui.field(s, "Hg"); phase.setVisible(mine != null); change.setVisible(mine != null);
+        // Brasfoot names the first competition of the day, which may not be the one of this match.
+        if (mine != null && mine.tR().hy() != null) Ui.call(s, "a", mine.tR().hy(), mine.tR().ht()); else if (title.getText().startsWith("Informação")) title.setText("Jogos da rodada");
         int chosen = mine != null ? c.a.SR.getVelocidade() : c.a.SR.getVelocidadeNH(); speeds.select(chosen); pause(false); pace(c.a.SR.bD() ? 1 : delays()[chosen]);
         arrange(); show(); board.repaint(); EventQueue.invokeLater(board::requestFocusInWindow);
     }

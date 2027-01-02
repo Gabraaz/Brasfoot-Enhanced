@@ -110,12 +110,12 @@ final class MatchRound {
     }
     /** A player with goals, cards and grade, or a change. */
     private final class Player extends JComponent implements TableCellRenderer, Tables.Custom {
-        private final int team; private components.i line; private Color back;
+        private final int team; private components.i line; private Color back; private boolean last;
         Player(int team) { this.team = team; }
-        @Override public Component getTableCellRendererComponent(JTable table, Object value, boolean selected, boolean focused, int row, int column) { line = (components.i) value; back = Tables.rowColor(table, row, false); return this; }
+        @Override public Component getTableCellRendererComponent(JTable table, Object value, boolean selected, boolean focused, int row, int column) { line = (components.i) value; back = Tables.rowColor(table, row, false); last = row == table.getRowCount() - 1; return this; }
         @Override protected void paintComponent(Graphics g) {
             int w = getWidth(), h = getHeight(), base = h / 2 + 5; best.F player = line.fb(); boolean in = line.tq(), out = line.tr(); g.setColor(player == null ? Theme.SURFACE : back); g.fillRect(0, 0, w, h);
-            if (player == null) { if (line.to()) AgendaGames.text(this, g, "Substituições", Theme.BODY, true, Theme.TEXT, 14, base, w); return; }
+            if (player == null) { if (line.to() && !last) AgendaGames.text(this, g, "Substituições", Theme.BODY, true, Theme.TEXT, 14, base, w); return; }
             if (in || out) Icons.of(in ? "arrow-right" : "arrow-left", 14, in ? Theme.ACCENT : Theme.DANGER).paintIcon(this, g, 13, (h - 14) / 2);
             else AgendaGames.text(this, g, best.aq.rI[MatchParts.place(player)], Theme.CAPTION, true, Theme.MUTED, 14, base, 20);
             double grade = player.gk(); String text = out ? "" : grade < 2 ? "-" : grade >= 10 ? "10" : String.format(AgendaGames.BRAZIL, "%.1f", grade); int right = w - 14;

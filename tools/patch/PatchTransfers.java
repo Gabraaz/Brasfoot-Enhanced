@@ -42,6 +42,10 @@ public final class PatchTransfers {
         try(ZipInputStream library=new ZipInputStream(Files.newInputStream(tools.resolve("lib/flatlaf-3.8.1.jar")))){
             ZipEntry e;while((e=library.getNextEntry())!=null)if(!e.isDirectory()&&e.getName().startsWith("com/formdev/flatlaf/")&&!e.getName().contains("/natives/"))entries.put(e.getName(),library.readAllBytes());
         }
+        // "Sobre" shows the newest version of the history.
+        var version=java.util.regex.Pattern.compile("(?m)^## (\\d+[.]\\d+[.]\\d+) ").matcher(Files.readString(tools.resolveSibling("CHANGELOG.md")));
+        if(!version.find())throw new IllegalStateException("CHANGELOG.md sem versão");
+        entries.put("mods/version.txt",version.group(1).getBytes("UTF-8"));
         // GameSpeed.warmUp() reads this list while the launcher is open.
         StringBuilder list=new StringBuilder();
         for(String name:entries.keySet())if(name.matches("(a|b|best|c|components|f|mods)/[^/]+[.]class"))list.append(name.substring(0,name.length()-6).replace('/','.')).append('\n');
